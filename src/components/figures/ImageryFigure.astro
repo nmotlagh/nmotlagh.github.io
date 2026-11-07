@@ -135,7 +135,7 @@ const live = {
   </div>
 
   <details class="all-models">
-    <summary>All models in the paper</summary>
+    <summary>Show all six models</summary>
     <div class="table-wrap" tabindex="0" role="region" aria-label="IC, TC and flip rates for every model">
       <table class="data-table">
         <caption>Tables 1–2 of the paper, original CoMMuTE set.</caption>
@@ -165,7 +165,7 @@ const live = {
   <figcaption>
     <b>Fig. {figNo}.</b> Top: the probe, illustrated with the example from Fig. 1 of the paper; the shapes stand in for
     the photos, and the bar is not data. Bottom: values as reported in
-    <a href={imagery.tables}>Tables 1–2 of the WMT 2024 paper</a>; the table above lists every model. A text-only model
+    <a href={imagery.tables}>Tables 1–2 of the WMT 2024 paper</a>; “Show all six models” lists the rest. A text-only model
     scores 50% on TC by definition. Flip rates can reach at most 50%, because the set is split evenly between the two
     meanings. Each score is over {imagery.comparisons} comparisons from the {imagery.tuples} CoMMuTE tuples. Caveat
     from the paper: {imagery.caveat.charAt(0).toLowerCase() + imagery.caveat.slice(1)}
@@ -193,10 +193,38 @@ const live = {
   .all-models summary {
     display: inline-flex;
     align-items: center;
+    gap: 8px;
     min-height: 44px;
     cursor: pointer;
     font-weight: 600;
     font-size: 14.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .all-models summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A visible disclosure triangle (the native marker is hidden by display:inline-flex). */
+  .all-models summary::before {
+    content: '';
+    width: 0;
+    height: 0;
+    border-left: 6px solid currentColor;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    transition: transform 120ms;
+  }
+
+  .all-models[open] summary::before {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .all-models summary::before {
+      transition: none;
+    }
   }
 
   .all-models .data-table {

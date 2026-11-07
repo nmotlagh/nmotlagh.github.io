@@ -86,7 +86,7 @@ export const texts = (s: Split, testRight: number, nVal: number, t: number, lear
     selDen: `${nf.format(s.answeredRight)} right of ${nf.format(s.answered)}`,
     rej: s.declined ? pct(s.rejectAcc) : '–',
     rejDen: s.declined
-      ? `${nf.format(s.declinedRight)} right of ${nf.format(s.declined)}; a coin flip gets 50%`
+      ? `${nf.format(s.declinedRight)} right of ${nf.format(s.declined)}; as often right as wrong would be 50%`
       : 'nothing declined',
     all: pct(testRight / s.total),
     allDen: `${nf.format(testRight)} right of ${nf.format(s.total)}`,

@@ -321,6 +321,16 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     font-size: 12.5px;
   }
 
+  /* A plate-coloured halo keeps the side labels readable over the learned-line marker. */
+  .af :global(text.af-ld),
+  .af :global(text.af-la),
+  .af :global(text.af-lc) {
+    paint-order: stroke;
+    stroke: var(--plate);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
   /* ------------------------------------------------------------- slider */
 
   .af-track {

@@ -129,27 +129,30 @@ const structuredData = graph([
 
         <aside class="lead__side" aria-label="The papers behind Fig. 1">
           <div class="key">
-            <p class="key__label">In the paper: ImageNet validation, δ = .05</p>
-            <span class="big">{pct(rejectOption.imagenet.selective)}</span>
-            <p>
-              selective accuracy at {pct(rejectOption.imagenet.coverage)} coverage, against
-              {' '}{pct(rejectOption.imagenet.base)} when it answers everything. The images it declines are right
-              {' '}{pct(rejectOption.imagenet.declined)} of the time. On CIFAR-100, selective accuracy rises from
-              {' '}{pct(rejectOption.cifar100.base)} to {pct(rejectOption.cifar100.selective)} at
-              {' '}{pct(rejectOption.cifar100.coverage)} coverage.
-            </p>
-            <p>
-              Held out: on CINIC-10 (a weakly trained ResNet20), thresholds learned on {rejectOption.cinic10.val.toLocaleString('en-US')} validation images
-              and applied to {rejectOption.cinic10.test.toLocaleString('en-US')} test images give
-              {' '}{pct(rejectOption.cinic10.selective)} selective accuracy at {pct(rejectOption.cinic10.coverage)} coverage,
-              against {pct(rejectOption.cinic10.base)} when answering everything.
-            </p>
+            <p class="key__label">In the paper, at δ = .05</p>
+            <div class="key__pair">
+              <div>
+                <span class="big">{pct(rejectOption.imagenet.selective)}</span>
+                <p class="small">
+                  selective accuracy at {pct(rejectOption.imagenet.coverage)} coverage on the ImageNet validation set
+                  ({rejectOption.imagenet.model}), against {pct(rejectOption.imagenet.base)} answering everything.
+                </p>
+              </div>
+              <div>
+                <span class="big">{pct(rejectOption.cinic10.selective)}</span>
+                <p class="small">
+                  at {pct(rejectOption.cinic10.coverage)} coverage on CINIC-10’s held-out test set, with thresholds learned on its
+                  {' '}{rejectOption.cinic10.val.toLocaleString('en-US')}-image validation set, against
+                  {' '}{pct(rejectOption.cinic10.base)} answering everything.
+                </p>
+              </div>
+            </div>
             <p class="muted small">
-              The rule learns a confidence threshold per class from validation data, and keeps declining the least
-              confident predictions only while a binomial test at significance δ finds the declined set no better
-              than a coin flip. The paper’s ImageNet model is a pretrained {rejectOption.imagenet.model}. Fig. 1
-              re-runs the rule in 2026 with one global threshold on a newer frozen backbone; its numbers are the
-              figure’s, not the paper’s.
+              On CIFAR-100 (the paper’s NAT CNN, test set), selective accuracy rises from {pct(rejectOption.cifar100.base)} to
+              {' '}{pct(rejectOption.cifar100.selective)} at {pct(rejectOption.cifar100.coverage)} coverage. The rule learns a
+              confidence threshold per class and keeps declining the least confident predictions only while a binomial
+              test at significance δ finds the declined set no better than a coin flip. Fig. 1 re-runs the rule in 2026
+              with one global threshold on a newer frozen backbone; its numbers are the figure’s, not the paper’s.
             </p>
           </div>
 
@@ -296,7 +299,8 @@ const structuredData = graph([
             <p class="small">
               <span class="st pre">Preprint, not peer-reviewed</span>{' '}
               <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>
-              (arXiv, 2026): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')} held-out questions.
+              (arXiv, 2026): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')} held-out
+              questions, with the LLM judge checked against a second judge and a blind human annotator.
             </p>
           </li>
         </ul>
@@ -517,13 +521,25 @@ const structuredData = graph([
     font-weight: 600;
   }
 
+  .key__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .key__pair > div {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+
   .key .big {
-    font-size: 44px;
+    font-size: 36px;
   }
 
   @media (min-width: 720px) {
     .key .big {
-      font-size: 52px;
+      font-size: 40px;
     }
   }
 
