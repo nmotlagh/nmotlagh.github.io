@@ -1,447 +1,733 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import SectionHeading from "../components/SectionHeading.astro";
-import EditorialHero from "../components/editorial/EditorialHero.astro";
-import ShortVersion from "../components/editorial/ShortVersion.astro";
-import SelectedWork from "../components/editorial/SelectedWork.astro";
-import AbstainDemo from "../components/editorial/AbstainDemo.astro";
-import ContactRail from "../components/editorial/ContactRail.astro";
-import { caseStudies, homeEditorial } from "../data/editorial";
-import { person as personProfile } from "../data/site";
-import {
-  PERSON_ID,
-  WEBSITE_ID,
-  artifactNode,
-  graph,
-  personNode,
-  publicationNode,
-  websiteNode,
-} from "../utils/schema";
-import { getCollection, getEntry } from "astro:content";
-import type { CollectionEntry } from "astro:content";
-import headshot from "../assets/headshot.jpg";
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AbstainFigure from '../components/figures/AbstainFigure.astro';
+import ImageryFigure from '../components/figures/ImageryFigure.astro';
+import { getCollection, getEntry } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import { links, person } from '../data/site';
+import { currentRole, rules, stack } from '../data/home';
+import { imagery, rejectOption, returnOrRevise } from '../data/paper-figures';
+import { PERSON_ID, WEBSITE_ID, artifactNode, graph, personNode, publicationNode, websiteNode } from '../utils/schema';
 
-const experience = await getEntry("pages", "experience");
-const experienceItems = experience?.data.items ?? [];
+const base = import.meta.env.BASE_URL;
+const resumeHref = `${base}resume.pdf`;
+const paperHref = (id: string) => `${base}publications/${id}/`;
 
-const publicationEntries = await getCollection("publications", ({ data }) => !data.draft);
-const publications = publicationEntries
-  .filter((entry) => !entry.data.preprint && entry.data.citation?.type !== "unpublished")
-  .sort((a, b) => b.data.year - a.data.year);
-// The award paper gets the lime block; the rest list beside it, newest first.
-const awardPaper = publications.find((entry) => entry.data.award);
-const otherPapers = publications.filter((entry) => entry !== awardPaper);
-const publicationCount = publications.length;
-const latestYear = publications[0]?.data.year;
-const earliestYear = publications[publications.length - 1]?.data.year;
-const artifactEntries = (await getCollection("artifacts")).sort((a, b) => a.id.localeCompare(b.id));
-// FIG.0 is the hero scene; the case-study figures follow, then the demo.
-const demoFig = caseStudies.length + 1;
-
-const resumeHref = `${import.meta.env.BASE_URL}resume.pdf`;
-const siteOrigin = Astro.site?.href ?? "https://nmotlagh.github.io/";
-const headshotUrl = Astro.site ? new URL(headshot.src, Astro.site).href : headshot.src;
-const personName = personProfile.name;
-
+const experience = await getEntry('pages', 'experience');
 const education = experience?.data.education ?? [];
+const publicationEntries = await getCollection('publications', ({ data }) => !data.draft);
+const byId = new Map(publicationEntries.map((entry) => [entry.id, entry]));
+const peerReviewed = publicationEntries.filter((entry) => !entry.data.preprint);
+const artifactEntries = (await getCollection('artifacts')).sort((a, b) => a.id.localeCompare(b.id));
 
-// Author lists keep each fragment on one line: Astro 7's compiler renders the
-// line breaks inside a multi-line fragment as a space before every comma.
+// The paper index on the first screen: the reject-option line first, then by thread.
+const indexOrder = [
+  'learning-when-to-say-i-dont-know',
+  'naturally-constrained-reject-option-classification',
+  'assessing-imagery-in-multimodal-mt',
+  'framework-for-semi-automatic-collection',
+];
+const indexPapers = indexOrder
+  .map((id) => byId.get(id))
+  .filter((entry): entry is CollectionEntry<'publications'> => Boolean(entry));
+const shortTitle: Record<string, string> = {
+  'learning-when-to-say-i-dont-know': 'Learning When to Say “I Don’t Know”',
+  'naturally-constrained-reject-option-classification': 'Naturally Constrained Reject Option Classification',
+  'assessing-imagery-in-multimodal-mt': 'Assessing the Role of Imagery in Multimodal Machine Translation',
+  'framework-for-semi-automatic-collection': 'Semi-Automatic Collection of Temporal Satellite Imagery',
+};
+const venueLine: Record<string, string> = {
+  'learning-when-to-say-i-dont-know': 'ISVC 2022 · Springer Best Paper Award',
+  'naturally-constrained-reject-option-classification': 'Machine Vision and Applications, 2025 · journal',
+  'assessing-imagery-in-multimodal-mt': 'WMT 2024',
+  'framework-for-semi-automatic-collection': 'ICCV 2021 Workshop',
+};
 
-/** One link row per paper, so the list reads evenly instead of raggedly. */
-const publicationLinks = (entry: CollectionEntry<"publications">) =>
-  [
-    entry.data.pdf && { label: "PDF", href: entry.data.pdf },
-    entry.data.doi && { label: "DOI", href: `https://doi.org/${entry.data.doi}` },
-    !entry.data.pdf && !entry.data.doi && entry.data.external
-      ? { label: "Paper", href: entry.data.external }
-      : undefined,
-    entry.data.arxiv && { label: "arXiv", href: entry.data.arxiv },
-    entry.data.code && { label: "Code", href: entry.data.code },
-  ].filter(Boolean) as { label: string; href: string }[];
+const isvc = byId.get('learning-when-to-say-i-dont-know');
+const mva = byId.get('naturally-constrained-reject-option-classification');
+const wmt = byId.get('assessing-imagery-in-multimodal-mt');
+const sat = byId.get('framework-for-semi-automatic-collection');
+const doiHref = (entry?: CollectionEntry<'publications'>) =>
+  entry?.data.doi ? `https://doi.org/${entry.data.doi}` : entry?.data.external;
 
-// One connected graph: the ProfilePage is *about* the Person, and every paper's
-// author resolves to that same Person node rather than a bare name string.
+const pct = (value: number) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value)}%`;
+
+const siteOrigin = Astro.site?.href ?? 'https://nmotlagh.github.io/';
 const structuredData = graph([
   websiteNode(),
   {
-    "@type": "ProfilePage",
-    "@id": `${siteOrigin}#profile`,
+    '@type': 'ProfilePage',
+    '@id': `${siteOrigin}#profile`,
     url: siteOrigin,
-    name: `${personName} — ${homeEditorial.hero.eyebrow}`,
-    isPartOf: { "@id": WEBSITE_ID },
-    about: { "@id": PERSON_ID },
-    mainEntity: { "@id": PERSON_ID },
-    primaryImageOfPage: headshotUrl,
-    inLanguage: "en-US",
+    name: `${person.name}: machine learning researcher`,
+    isPartOf: { '@id': WEBSITE_ID },
+    about: { '@id': PERSON_ID },
+    mainEntity: { '@id': PERSON_ID },
+    inLanguage: 'en-US',
   },
   personNode(education),
-  ...publications.map(publicationNode),
+  ...peerReviewed.map(publicationNode),
   ...artifactEntries.map(artifactNode),
 ]);
 ---
 
-<BaseLayout
-  description={personProfile.description}
-  structuredData={structuredData}
-  overlayHeader
->
-  <EditorialHero
-    eyebrow={homeEditorial.hero.eyebrow}
-    title={homeEditorial.hero.title}
-    ledeHtml={homeEditorial.hero.ledeHtml}
-    supporting={homeEditorial.hero.supporting}
-    resumeHref={resumeHref}
-    terminal={homeEditorial.hero.terminal}
-  />
+<BaseLayout description={person.description} structuredData={structuredData}>
+  <div class="wall">
+    <section class="plate intro" aria-labelledby="name">
+      <div class="intro__id">
+        <h1 id="name">{person.name}</h1>
+        <p class="intro__pitch">{person.pitch}</p>
+        <ul class="intro__proof">
+          <li>PhD, Ohio State, 2026</li>
+          <li>Four first-author peer-reviewed papers</li>
+          <li>Springer Best Paper Award</li>
+        </ul>
+        <p class="intro__status">
+          <b>Available now.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to
+          relocating. Now a {currentRole.title} at {currentRole.org}.
+        </p>
+        <p class="intro__focus">
+          Looking for {person.focus.charAt(0).toLowerCase() + person.focus.slice(1)}.
+        </p>
+        <ul class="tlinks" aria-label="Contact and profiles">
+          <li><a href={links.email} data-analytics-event="Email">Email</a></li>
+          <li><a href={resumeHref} data-analytics-event="Resume">Resume (PDF)</a></li>
+          <li><a href={links.scholar}>Google Scholar</a></li>
+          <li><a href={links.github}>GitHub</a></li>
+        </ul>
+      </div>
 
-  <section class="section section--brief" id="short-version">
-    <div class="site-shell">
-      <ShortVersion />
-    </div>
-  </section>
-
-  <section class="section" id="work" aria-labelledby="work-title">
-    <div class="site-shell">
-      <SelectedWork index="2.1" firstFig={1} />
-    </div>
-  </section>
-
-  <section class="section" id="demo">
-    <div class="site-shell">
-      <AbstainDemo index="2.2" fig={demoFig} />
-    </div>
-  </section>
-
-  <section class="section" id="research">
-    <div class="site-shell">
-      <SectionHeading
-        index="03"
-        eyebrow="Research"
-        title="Peer-reviewed publications."
-        dim={`${publicationCount}\u00a0first-author papers, ${earliestYear}–${latestYear}.`}
-      />
-
-      <div class="pubs">
-        {awardPaper && (
-          <article class="pubs__award">
-            <p class="pubs__award-label">
-              <span aria-hidden="true">★</span> {awardPaper.data.award} · {awardPaper.data.venue}
-            </p>
-            <h3 class="pubs__award-title">
-              <a href={`${import.meta.env.BASE_URL}publications/${awardPaper.id}/`}>
-                {awardPaper.data.title}
-              </a>
-            </h3>
-            <p class="pubs__award-tldr">{awardPaper.data.tldr}</p>
-            <p class="pubs__award-authors">
-              {awardPaper.data.authors.map((author, i) => (
-                <>{i > 0 && ", "}{author.includes("Kashani Motlagh") ? <strong>{author}</strong> : author}</>
-              ))}
-            </p>
-            <div class="pubs__award-links">
-              {publicationLinks(awardPaper).map((link) => (
-                <a
-                  class="pubs__award-link"
-                  href={link.href}
-                  aria-label={`${link.label} — ${awardPaper.data.title}`}
-                  target={link.href.startsWith("http") ? "_blank" : undefined}
-                  rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                >
-                  {link.label} <span aria-hidden="true">↗</span>
-                </a>
-              ))}
-            </div>
-          </article>
-        )}
-
-        <ol class="pub-list">
-          {otherPapers.map((entry) => (
-            <li class="pub-list__item">
-              <p class="pub-list__meta">
-                <span class="pub-list__year">{entry.data.year}</span>
-                <span>{entry.data.venue}</span>
-              </p>
-              <h3 class="pub-list__title">
-                <a href={`${import.meta.env.BASE_URL}publications/${entry.id}/`}>
-                  {entry.data.title}
-                </a>
-              </h3>
-              <p class="pub-list__authors">
-                {entry.data.authors.map((author, i) => (
-                  <>{i > 0 && ", "}{author.includes("Kashani Motlagh") ? <strong>{author}</strong> : author}</>
-                ))}
-              </p>
-              <div class="pub-list__links">
-                {publicationLinks(entry).map((link) => (
-                  <a
-                    class="badge badge--link"
-                    href={link.href}
-                    aria-label={`${link.label} — ${entry.data.title}`}
-                    target={link.href.startsWith("http") ? "_blank" : undefined}
-                    rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </div>
+      <nav class="intro__papers" aria-labelledby="papers-title">
+        <h2 id="papers-title">Peer-reviewed papers</h2>
+        <ol>
+          {indexPapers.map((entry) => (
+            <li>
+              <a href={paperHref(entry.id)}>{shortTitle[entry.id] ?? entry.data.title}</a>
+              <span>{venueLine[entry.id] ?? `${entry.data.venue}, ${entry.data.year}`}</span>
             </li>
           ))}
         </ol>
+        <p class="plinks">
+          <a href={`${base}publications/`}>All publications and code</a>
+        </p>
+      </nav>
+    </section>
+
+    <section class="plate lead" id="reject-option" aria-labelledby="reject-title">
+      <div class="lead__head">
+        <h2 id="reject-title">Deciding when a classifier should decline to answer</h2>
+        <p class="muted">
+          A classifier that must always answer has no way to say it is unsure. My ISVC 2022 paper gives it
+          a rule for when to say “I don’t know”, without a hand-set rejection cost or coverage target.
+        </p>
       </div>
 
-      <div class="section-more">
-        <a class="button button--ghost" href={`${import.meta.env.BASE_URL}publications/`}>
-          All research
-        </a>
-      </div>
-    </div>
-  </section>
+      <div class="lead__grid">
+        <div class="lead__figure">
+          <AbstainFigure figNo={1} variant="home" headingLevel={3} />
+        </div>
 
-  <section class="section" id="experience">
-    <div class="site-shell">
-      <SectionHeading
-        index="04"
-        eyebrow="Experience"
-        title="AFRL-sponsored ML research every year since 2020."
-        dim="DCS Corp since May 2025; Ohio State’s Computer Vision Lab, 2021–2026."
-      />
+        <aside class="lead__side" aria-label="The papers behind Fig. 1">
+          <div class="key">
+            <p class="key__label">In the paper: ImageNet validation, δ = .05</p>
+            <span class="big">{pct(rejectOption.imagenet.selective)}</span>
+            <p>
+              selective accuracy at {pct(rejectOption.imagenet.coverage)} coverage, against
+              {' '}{pct(rejectOption.imagenet.base)} when it answers everything. The images it declines are right
+              {' '}{pct(rejectOption.imagenet.declined)} of the time. On CIFAR-100, selective accuracy rises from
+              {' '}{pct(rejectOption.cifar100.base)} to {pct(rejectOption.cifar100.selective)} at
+              {' '}{pct(rejectOption.cifar100.coverage)} coverage.
+            </p>
+            <p class="muted small">
+              The rule learns a confidence threshold per class from validation data, and keeps declining the least
+              confident predictions only while a binomial test at significance δ finds the declined set no better
+              than a coin flip. The paper’s ImageNet model is a pretrained {rejectOption.imagenet.model}. Fig. 1
+              re-runs the rule in 2026 with one global threshold on a newer frozen backbone; its numbers are the
+              figure’s, not the paper’s.
+            </p>
+          </div>
 
-      <div class="home-experience-grid">
-        {experienceItems.slice(0, 2).map((item, i) => (
-          <article class="home-experience-card">
-            <p class="home-experience-card__index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</p>
-            <div class="home-experience-card__body">
-              <h3>{item.role}</h3>
-              <p class="home-experience-card__meta">
-                {item.location ? `${item.location} / ${item.timeframe}` : item.timeframe}
+          {isvc && (
+            <article class="entry">
+              <h3><a href={paperHref(isvc.id)}>{isvc.data.title}</a></h3>
+              <p class="entry__by">N. Kashani Motlagh, J. Davis, T. Anderson, J. Gwinnup. ISVC 2022.</p>
+              <ul class="status">
+                <li class="st">Peer-reviewed</li>
+                <li class="st plain">Springer Best Paper Award</li>
+                <li class="st code">Public code</li>
+              </ul>
+              <ul class="plinks">
+                <li><a href={isvc.data.external}>Paper</a></li>
+                {isvc.data.arxiv && <li><a href={isvc.data.arxiv}>arXiv</a></li>}
+                <li><a href={rejectOption.code}>Code</a></li>
+              </ul>
+            </article>
+          )}
+
+          {mva && (
+            <article class="entry">
+              <h3><a href={paperHref(mva.id)}>{mva.data.title}</a></h3>
+              <p class="entry__by">Journal extension. Machine Vision and Applications, 2025. Same authors.</p>
+              <p class="small">
+                Tested from 2 to 1,000 classes, on image and text benchmarks and twelve synthetic variants, with
+                selective accuracy, reject accuracy and coverage each reported.
               </p>
-              {item.bullets && item.bullets.length > 0 && (
-                <ol>
-                  {item.bullets.slice(0, 4).map((bullet, j) => (
-                    <li>
-                      <span class="home-experience-card__num" aria-hidden="true">{i + 1}.{j + 1}</span>
-                      <span set:html={bullet} />
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
+              <ul class="status">
+                <li class="st">Peer-reviewed journal</li>
+              </ul>
+              <ul class="plinks">
+                <li><a href={doiHref(mva)}>Paper</a></li>
+                <li><a href={paperHref(mva.id)}>Details</a></li>
+              </ul>
+            </article>
+          )}
+        </aside>
+      </div>
+    </section>
+
+    <div class="row two">
+      <section class="plate" id="imagery" aria-labelledby="imagery-title">
+        <h2 id="imagery-title" class="plate-title">Testing whether a model uses its evidence</h2>
+        <ImageryFigure figNo={2} headingLevel={3} />
+        {wmt && (
+          <article class="entry entry--rule">
+            <h3><a href={paperHref(wmt.id)}>{wmt.data.title}</a></h3>
+            <p class="entry__by">N. Kashani Motlagh, J. Davis, J. Gwinnup, G. Erdmann, T. Anderson. WMT 2024.</p>
+            <p class="small">
+              I designed ImageCoMMuTE and evaluated three English-to-French multimodal model families, plus gated
+              variants, under matched and mismatched images. The finding, in the paper’s words: {imagery.finding}.
+            </p>
+            <ul class="status"><li class="st">Peer-reviewed</li></ul>
+            <ul class="plinks">
+              <li><a href={imagery.paper}>Paper (PDF)</a></li>
+              <li><a href={paperHref(wmt.id)}>Details</a></li>
+            </ul>
           </article>
-        ))}
-      </div>
+        )}
+      </section>
 
-      <div class="section-more">
-        <a class="button button--ghost" href={`${import.meta.env.BASE_URL}experience/`}>
-          Full history
-        </a>
-      </div>
+      <section class="plate" id="now" aria-labelledby="now-title">
+        <h2 id="now-title" class="plate-title">Now: question answering on domain-specific documents</h2>
+        <div class="role">
+          <h3>{currentRole.title}, {currentRole.org}</h3>
+          <p class="muted small">{currentRole.context}</p>
+          <ul class="role__list">
+            {currentRole.bullets.map((bullet) => <li>{bullet}</li>)}
+          </ul>
+        </div>
+        <div class="stack">
+          <h3>Tools I use</h3>
+          <ul>
+            {stack.map((tool) => <li>{tool}</li>)}
+          </ul>
+        </div>
+        <div class="before">
+          <h3>Before DCS</h3>
+          <p class="small">
+            Graduate Research Associate in Ohio State’s Computer Vision Lab (2021–2026), advised by Prof. Jim Davis.
+            Five summers of AFRL-sponsored research (2020–2024): reject-option methods for translation and
+            classifier training, and self-supervised multimodal models.
+          </p>
+          <p class="plinks"><a href={`${base}about/#experience`}>Full experience</a></p>
+        </div>
+      </section>
     </div>
-  </section>
 
-  <section class="section" id="contact">
-    <div class="site-shell">
-      <ContactRail index="05" fig={demoFig + 1} />
+    <div class="row two">
+      <section class="plate" id="how" aria-labelledby="how-title">
+        <h2 id="how-title" class="plate-title">How I work</h2>
+        <ol class="rules">
+          {rules.map((rule) => (
+            <li>
+              <h3>{rule.rule}</h3>
+              <p class="small muted">{rule.detail}</p>
+              <a class="rules__ev" href={rule.evidence.href}>{rule.evidence.label}</a>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="plate" id="more" aria-labelledby="more-title">
+        <h2 id="more-title" class="plate-title">More work</h2>
+        <ul class="more">
+          <li>
+            <h3>The reject-option rule on modern backbones, 2026</h3>
+            <p class="small">
+              Linear probes on {rejectOption.rerun.backbones} frozen backbones (DINOv2 ViT-S/14 and ViT-B/14, DINOv3
+              ViT-S/16, SigLIP 2 ViT-B/16), with logits from a local RTX 4090 and a fast NumPy version of the rule
+              checked against the reference by {rejectOption.rerun.parityTests} parity tests. Fig. 1 runs on the
+              first backbone.
+            </p>
+            <ul class="status"><li class="st code">Public code, not peer-reviewed</li></ul>
+            <ul class="plinks"><li><a href={rejectOption.rerunCode}>Code</a></li></ul>
+          </li>
+          {sat && (
+            <li>
+              <h3><a href={paperHref(sat.id)}>Temporal satellite imagery collection</a></h3>
+              <p class="small">
+                An OpenStreetMap-guided Python pipeline that finds candidate construction-site regions and downloads
+                imagery of each over time (ICCV 2021 Workshop). Rebuilt in 2026 as one package with swappable
+                history and imagery backends and a 410-test suite.
+              </p>
+              <ul class="status"><li class="st">Peer-reviewed workshop</li><li class="st code">Public code</li></ul>
+              <ul class="plinks">
+                {sat.data.pdf && <li><a href={sat.data.pdf}>Paper (PDF)</a></li>}
+                {sat.data.code && <li><a href={sat.data.code}>Original code</a></li>}
+                <li><a href="https://github.com/nmotlagh/Construction-Site-Satellite-Imagery-Collection">2026 rebuild</a></li>
+              </ul>
+            </li>
+          )}
+          <li>
+            <h3>Model calibration utilities</h3>
+            <p class="small">
+              PyTorch utilities for histogram binning and global and class-wise temperature scaling, with
+              expected-calibration-error summaries and calibration plots.
+            </p>
+            <ul class="plinks"><li><a href="https://github.com/osu-cvl/calibration">Code</a></li></ul>
+          </li>
+          <li class="more__preprint">
+            <p class="small">
+              <span class="st pre">Preprint, not peer-reviewed</span>{' '}
+              <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>.
+              arXiv, 2026.
+            </p>
+          </li>
+        </ul>
+      </section>
     </div>
-  </section>
+
+    <section class="plate contact" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">Get in touch</h2>
+        <p class="muted">
+          Hiring for research engineering or research science in model evaluation? Email is the fastest way to
+          reach me.
+        </p>
+        <a class="contact__mail" href={links.email} data-analytics-event="Email">{person.email}</a>
+        <ul class="plinks">
+          <li><a href={resumeHref}>Resume (PDF)</a></li>
+          <li><a href={links.scholar}>Google Scholar</a></li>
+          <li><a href={links.github}>GitHub</a></li>
+          <li><a href={links.linkedin}>LinkedIn</a></li>
+          <li><a href={links.orcid}>ORCID</a></li>
+        </ul>
+      </div>
+      <dl class="contact__facts">
+        <div><dt>Status</dt><dd><b>Available now</b></dd></div>
+        <div><dt>Based</dt><dd>Columbus, Ohio. Open to relocating.</dd></div>
+        <div><dt>Work authorization</dt><dd>{person.citizenship}; no visa sponsorship needed.</dd></div>
+        <div>
+          <dt>Education</dt>
+          <dd>PhD (2026), M.S. (2025) and B.S. with Honors (2021) in Computer Science and Engineering, Ohio State.</dd>
+        </div>
+        <div><dt>Service</dt><dd>Reviewer for CVPR (2022, 2023), ICCV (2023) and ECCV (2022).</dd></div>
+      </dl>
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
-  /* The recruiter panel sits close under the hero strip. */
-  .section--brief {
-    padding-top: clamp(1.5rem, 1rem + 2vw, 3rem);
-  }
-
-  .pubs {
+  /* ---------------------------------------------------- first screen */
+  .intro {
     display: grid;
-    margin-top: clamp(2rem, 1.5rem + 2vw, 3.25rem);
-    border: var(--hairline);
-  }
-
-  /* The one lime block: the award paper, always dark ink on lime. */
-  .pubs__award {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: var(--pad-slab);
-    background: var(--color-lime);
-    color: var(--color-lime-ink);
-  }
-
-  .pubs__award-label {
-    margin: 0;
-    color: var(--color-lime-ink);
-    font: 500 var(--label-md) / 1.4 var(--font-mono);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-  }
-
-  .pubs__award-title {
-    margin: clamp(1.5rem, 1rem + 3vw, 4rem) 0 0;
-    font: 500 var(--display-2) / 1.06 var(--font-display);
-    letter-spacing: var(--tracking-display);
-  }
-
-  .pubs__award-title a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .pubs__award-title a:hover,
-  .pubs__award-title a:focus-visible {
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--color-lime-line);
-    text-decoration-thickness: 2px;
-  }
-
-  .pubs__award-title a:focus-visible,
-  .pubs__award-link:focus-visible {
-    outline-color: var(--color-lime-ink);
-  }
-
-  .pubs__award-tldr {
-    max-width: 34rem;
-    margin: 1.1rem 0 0;
-    color: var(--color-lime-muted);
-    font-size: var(--text-lg);
-    line-height: 1.5;
-  }
-
-  .pubs__award-authors {
-    margin: auto 0 0;
-    padding-top: 2rem;
-    color: var(--color-lime-muted);
-    font: 400 var(--label-md) / 1.5 var(--font-mono);
-    letter-spacing: 0.02em;
-  }
-
-  .pubs__award-authors strong {
-    color: var(--color-lime-ink);
-    font-weight: 600;
-  }
-
-  .pubs__award-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-lime-line);
-  }
-
-  .pubs__award-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    min-height: 1.875rem;
-    padding: 0.3rem 0.6rem;
-    border: 1px solid var(--color-lime-line);
-    color: var(--color-lime-ink);
-    font: 500 0.6875rem / 1.2 var(--font-mono);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    text-decoration: none;
-    transition: background-color var(--transition-fast);
-  }
-
-  .pubs__award-link:hover,
-  .pubs__award-link:focus-visible {
-    background: var(--color-lime-line);
-    color: var(--color-lime-ink);
-  }
-
-  .pub-list {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .pub-list__item {
-    display: grid;
-    align-content: start;
-    gap: 0.55rem;
-    padding: var(--pad-card);
-  }
-
-  .pub-list__item + .pub-list__item {
-    border-top: var(--hairline);
-  }
-
-  .pub-list__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin: 0;
-    color: var(--color-text-soft);
-    font: 500 var(--label-sm) / 1.5 var(--font-mono);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-  }
-
-  .pub-list__year {
-    color: var(--color-text);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pub-list__title {
-    margin: 0.2rem 0 0;
-    font: 500 1.125rem / 1.3 var(--font-display);
-    letter-spacing: -0.015em;
-  }
-
-  .pub-list__title a {
-    color: var(--color-text);
-    text-decoration: none;
-  }
-
-  .pub-list__title a:hover,
-  .pub-list__title a:focus-visible {
-    color: var(--color-text);
-    text-decoration: underline;
-    text-decoration-color: var(--color-border-strong);
-  }
-
-  .pub-list__authors {
-    margin: 0;
-    max-width: 44rem;
-    color: var(--color-text-soft);
-    font-size: var(--text-sm);
-    line-height: 1.55;
-  }
-
-  .pub-list__authors strong {
-    color: var(--color-text-muted);
-    font-weight: 500;
-  }
-
-  .pub-list__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-top: 0.35rem;
+    gap: 28px;
   }
 
   @media (min-width: 1000px) {
-    .pubs {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    }
-
-    .pub-list {
-      border-left: var(--hairline);
-    }
-  }
-
-  @media (max-width: 999px) {
-    .pub-list {
-      border-top: var(--hairline);
+    .intro {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: 48px;
+      align-items: end;
+      padding-top: 44px;
+      padding-bottom: 40px;
     }
   }
 
-  @media (max-width: 640px) {
-    .pubs__award-link {
-      min-height: 44px;
+  .intro__id {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .intro h1 {
+    font-size: 26px;
+  }
+
+  .intro__pitch {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    max-width: 30ch;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 720px) {
+    .intro h1 {
+      font-size: 30px;
+    }
+    .intro__pitch {
+      font-size: 34px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .intro__pitch {
+      font-size: 40px;
+    }
+  }
+
+  .intro__proof {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    font-weight: 600;
+    font-size: 15.5px;
+  }
+
+  .intro__proof li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .intro__proof li::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    background: var(--ink);
+    flex: none;
+  }
+
+  .intro__status,
+  .intro__focus {
+    font-size: 15px;
+    color: var(--ink-2);
+    max-width: 62ch;
+  }
+
+  .intro__status b {
+    color: var(--ink);
+  }
+
+  .intro__papers {
+    display: grid;
+    gap: 8px;
+    border-top: 2px solid var(--rule);
+    padding-top: 10px;
+    align-self: end;
+  }
+
+  .intro__papers h2 {
+    font-size: 15px;
+    font-family: var(--sans);
+    font-weight: 600;
+  }
+
+  .intro__papers ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+
+  .intro__papers li {
+    display: grid;
+    gap: 1px;
+    padding: 8px 0;
+    border-top: 1px solid var(--grid);
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .intro__papers li:first-child {
+    border-top: 0;
+  }
+
+  .intro__papers li a {
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .intro__papers li a:hover {
+    text-decoration: underline;
+  }
+
+  .intro__papers li span {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  /* ---------------------------------------------------- lead plate */
+  .lead__head {
+    display: grid;
+    gap: 6px;
+    max-width: 72ch;
+    margin-bottom: 18px;
+  }
+
+  .lead__grid {
+    display: grid;
+    gap: 28px;
+  }
+
+  @media (min-width: 1100px) {
+    .lead__grid {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 40px;
+    }
+  }
+
+  .lead__figure {
+    min-width: 0;
+  }
+
+  .lead__side {
+    display: grid;
+    gap: 20px;
+    align-content: start;
+  }
+
+  .key {
+    display: grid;
+    gap: 6px;
+    border-top: 2px solid var(--rule);
+    padding-top: 10px;
+  }
+
+  .key__label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .key .big {
+    font-size: 44px;
+  }
+
+  @media (min-width: 720px) {
+    .key .big {
+      font-size: 52px;
+    }
+  }
+
+  .entry {
+    display: grid;
+    gap: 6px;
+    border-top: 1px solid var(--grid);
+    padding-top: 12px;
+  }
+
+  .entry--rule {
+    margin-top: 22px;
+  }
+
+  .entry h3 {
+    font-size: 16px;
+    font-family: var(--sans);
+    line-height: 1.35;
+  }
+
+  .entry h3 a {
+    text-decoration: none;
+  }
+
+  .entry h3 a:hover {
+    text-decoration: underline;
+  }
+
+  .entry__by {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  /* ---------------------------------------------------- plates */
+  .plate-title {
+    margin-bottom: 18px;
+  }
+
+  .role,
+  .stack,
+  .before {
+    display: grid;
+    gap: 6px;
+    border-top: 2px solid var(--rule);
+    padding-top: 10px;
+  }
+
+  .stack,
+  .before {
+    margin-top: 22px;
+  }
+
+  .role h3,
+  .stack h3,
+  .before h3 {
+    font-size: 16px;
+    font-family: var(--sans);
+  }
+
+  .role__list {
+    padding-left: 1.1em;
+    display: grid;
+    gap: 6px;
+    max-width: 62ch;
+  }
+
+  .stack ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 15px;
+  }
+
+  .stack li {
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .rules {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    counter-reset: none;
+  }
+
+  .rules li {
+    display: grid;
+    gap: 3px;
+    padding: 12px 0;
+    border-top: 1px solid var(--grid);
+  }
+
+  .rules li:first-child {
+    border-top: 2px solid var(--rule);
+  }
+
+  .rules h3 {
+    font-size: 17px;
+  }
+
+  .rules__ev {
+    font-size: 14px;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+
+  .more {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+
+  .more > li {
+    display: grid;
+    gap: 6px;
+    padding: 12px 0;
+    border-top: 1px solid var(--grid);
+  }
+
+  .more > li:first-child {
+    border-top: 2px solid var(--rule);
+  }
+
+  .more h3 {
+    font-size: 16px;
+    font-family: var(--sans);
+  }
+
+  .more h3 a {
+    text-decoration: none;
+  }
+
+  .more h3 a:hover {
+    text-decoration: underline;
+  }
+
+  .more__preprint .st {
+    font-size: 14px;
+    margin-right: 4px;
+  }
+
+  /* ---------------------------------------------------- contact */
+  .contact {
+    display: grid;
+    gap: 28px;
+  }
+
+  @media (min-width: 1000px) {
+    .contact {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 48px;
+      align-items: end;
+    }
+  }
+
+  .contact > div {
+    display: grid;
+    gap: 10px;
+  }
+
+  .contact h2 {
+    font-size: 30px;
+  }
+
+  @media (min-width: 720px) {
+    .contact h2 {
+      font-size: 40px;
+    }
+  }
+
+  .contact__mail {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 22px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    justify-self: start;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 720px) {
+    .contact__mail {
+      font-size: 30px;
+    }
+  }
+
+  .contact__facts {
+    display: grid;
+    font-size: 15px;
+  }
+
+  .contact__facts > div {
+    display: grid;
+    grid-template-columns: 9.5em minmax(0, 1fr);
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--grid);
+  }
+
+  .contact__facts > div:first-child {
+    border-top: 2px solid var(--rule);
+  }
+
+  .contact__facts dt {
+    color: var(--ink-2);
+  }
+
+  .contact__facts dd {
+    margin: 0;
+  }
+
+  @media (max-width: 420px) {
+    .contact__facts > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
     }
   }
 </style>

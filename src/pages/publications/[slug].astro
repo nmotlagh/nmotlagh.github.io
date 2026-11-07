@@ -1,16 +1,20 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CiteBlock from '../../components/CiteBlock.astro';
+import AbstainFigure from '../../components/figures/AbstainFigure.astro';
+import ImageryFigure from '../../components/figures/ImageryFigure.astro';
+import SatelliteFigure from '../../components/figures/SatelliteFigure.astro';
+import PairedOutcomes from '../../components/figures/rr/PairedOutcomes.astro';
+import PolicyTable1 from '../../components/figures/rr/PolicyTable1.astro';
+import JudgeRelabel from '../../components/figures/rr/JudgeRelabel.astro';
+import HumanAudit from '../../components/figures/rr/HumanAudit.astro';
 import { getCollection, getEntry, render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
 import { SITE_URL } from '../../data/site';
+import { findings, rejectOption, returnOrRevise, table1 } from '../../data/paper-figures';
 import { toBibtex } from '../../utils/bibtex';
-import {
-  breadcrumbNode,
-  graph,
-  personNode,
-  publicationNode,
-  websiteNode,
-} from '../../utils/schema';
+import { breadcrumbNode, graph, personNode, publicationNode, websiteNode } from '../../utils/schema';
+import { bibHref, isLeadAuthor, isPreprint, markClass, paperLinks, statusMarks, venueLine } from './_papers';
 
 export async function getStaticPaths() {
   const publications = await getCollection('publications', ({ data }) => !data.draft);
@@ -20,24 +24,35 @@ export async function getStaticPaths() {
   }));
 }
 
-const { pub } = Astro.props;
-const rendered = await render(pub);
-const artifacts = (await getCollection('artifacts')).sort((a, b) => a.id.localeCompare(b.id));
-const relatedArtifacts = artifacts.filter((artifact) => artifact.data.tiesTo.includes(pub.id));
-const LEAD_AUTHOR = 'Kashani Motlagh';
-const isLeadAuthor = (author: string) => author.includes(LEAD_AUTHOR);
-const isFirstAuthor = isLeadAuthor(pub.data.authors[0] ?? '');
-const primaryHref = pub.data.external ?? pub.data.pdf;
-const badges = [
-  primaryHref && { label: 'Paper', href: primaryHref },
-  pub.data.arxiv && pub.data.arxiv !== primaryHref && { label: 'arXiv', href: pub.data.arxiv },
-  pub.data.code && { label: 'Code', href: pub.data.code },
-  pub.data.data && { label: 'Data', href: pub.data.data },
-  pub.data.slides && { label: 'Slides', href: pub.data.slides },
-].filter(Boolean) as { label: string; href: string }[];
+interface Props {
+  pub: CollectionEntry<'publications'>;
+}
+
+const { pub } = Astro.props as Props;
+const { data, id } = pub;
+const { Content } = await render(pub);
+const base = import.meta.env.BASE_URL;
+
+const artifacts = (await getCollection('artifacts'))
+  .filter((artifact) => artifact.data.tiesTo.includes(id))
+  .sort((a, b) => a.id.localeCompare(b.id));
 const experience = await getEntry('pages', 'experience');
 const bibtex = toBibtex(pub);
-const bibHref = `${import.meta.env.BASE_URL}publications/${pub.id}.bib`;
+const preprint = isPreprint(pub);
+const isExternal = (href: string) => /^https?:\/\//.test(href);
+
+const dateText = data.datePublished
+  ? new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${data.datePublished}T00:00:00Z`))
+  : undefined;
+
+const pct1 = (v: number) => `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)}%`;
+const pts2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
+
+// Return or Revise?: ranges computed from Table 1 cells, never retyped.
+const t1 = Object.values(table1);
+const range = (values: number[], fmt: (v: number) => string) => `${fmt(Math.min(...values))}–${fmt(Math.max(...values))}`;
+const f1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format;
+const repairsRevisedRange = `${range(t1.map((r) => r.repairsRevised), f1)}%`;
 
 const structuredData = graph([
   websiteNode(),
@@ -45,111 +60,344 @@ const structuredData = graph([
   publicationNode(pub),
   breadcrumbNode([
     { name: 'Home', url: `${SITE_URL}/` },
-    { name: 'Publications', url: `${SITE_URL}/publications/` },
-    { name: pub.data.title, url: `${SITE_URL}/publications/${pub.id}/` },
+    { name: 'Research', url: `${SITE_URL}/publications/` },
+    { name: data.title, url: `${SITE_URL}/publications/${id}/` },
   ]),
 ]);
 ---
 
-<BaseLayout title={pub.data.title} description={pub.data.tldr} structuredData={structuredData}>
-  <section class="section">
-    <article class="site-shell detail-page">
-      <a class="detail-backlink" href={`${import.meta.env.BASE_URL}publications/`}>
-        ← Back to publications
-      </a>
+<BaseLayout title={data.title} description={preprint ? `Preprint, not peer-reviewed. ${data.tldr}` : data.tldr} structuredData={structuredData}>
+  <div class="wall">
+    <header class="plate page-head paper-head">
+      <a class="backlink" href={`${base}publications/`}><span aria-hidden="true">←</span>&nbsp;Research</a>
+      {preprint && <p class="pre-flag"><span class="st pre">Preprint, not peer-reviewed</span></p>}
+      <ul class="status">
+        {statusMarks(pub).filter((m) => !(preprint && m.kind === 'pre')).map((m) => <li class={markClass(m)}>{m.label}</li>)}
+      </ul>
+      <h1>{data.title}</h1>
+      <p class="authors">{data.authors.map((author, i) => (<>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 ? ', ' : ''}</>))}</p>
+      <p class="venue">
+        {preprint ? (data.citation?.note?.split(';')[0] ?? venueLine(pub)) : venueLine(pub)}{dateText && <> · <time datetime={data.datePublished}>{dateText}</time></>}
+      </p>
+      <p class="lede">{data.tldr}</p>
+      <ul class="tlinks" aria-label="Links for this paper">
+        {paperLinks(pub).map((link) => (
+          <li><a href={link.href} download={link.download ? '' : undefined} rel={isExternal(link.href) ? 'noopener' : undefined}>{link.label}</a></li>
+        ))}
+      </ul>
+    </header>
 
-      <header class="detail-page__hero">
-        <div>
-          <div class="detail-page__eyebrow-row">
-            <p class="eyebrow">
-              {pub.data.venue}{!pub.data.venue.includes(String(pub.data.year)) && ` / ${pub.data.year}`}
-            </p>
-            {isFirstAuthor && <span class="detail-page__role">First author</span>}
-          </div>
-          <h1>{pub.data.title}</h1>
-          <p class="detail-page__byline">
-            {pub.data.authors.map((author, index) => (
-              <span class:list={['detail-author', isLeadAuthor(author) && 'detail-author--lead']}>
-                {author}{index < pub.data.authors.length - 1 ? ', ' : ''}
-              </span>
-            ))}
-          </p>
-
-          {badges.some((badge) => Boolean(badge.href)) && (
-            <div class="detail-page__meta">
-              {badges.map(
-                (badge) =>
-                  badge.href && (
-                    <a
-                      class="badge badge--link"
-                      aria-label={`${badge.label} for ${pub.data.title}`}
-                      href={badge.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {badge.label}
-                    </a>
-                  ),
-              )}
+    {id === 'learning-when-to-say-i-dont-know' && (
+      <>
+        <section class="plate" aria-label="Fig. 1, live figure">
+          <AbstainFigure figNo={1} variant="paper" headingLevel={2} />
+        </section>
+        <div class="row wide-narrow">
+          <section class="plate" aria-labelledby="about-paper">
+            <div class="fig-head"><h2 id="about-paper">The method</h2></div>
+            <div class="prose body"><Content /></div>
+          </section>
+          <section class="plate side" aria-labelledby="results">
+            <div class="fig-head"><h2 id="results">Results reported in the paper</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption>Selective accuracy is accuracy on the images the classifier answers; coverage is the share it answers.</caption>
+                <thead>
+                  <tr><th scope="col">Data</th><th scope="col" class="num">Selective accuracy</th><th scope="col" class="num">Coverage</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">ImageNet, validation set</th><td class="num">{rejectOption.imagenet.selective}%</td><td class="num">{rejectOption.imagenet.coverage}%</td></tr>
+                  <tr><th scope="row">CIFAR-100</th><td class="num">{rejectOption.cifar100.selective}%</td><td class="num">{rejectOption.cifar100.coverage}%</td></tr>
+                </tbody>
+              </table>
             </div>
-          )}
+            <p class="small muted">
+              On CIFAR-100 the same classifier is {rejectOption.cifar100.base}% accurate when it answers every image. Fig. 1
+              runs the rule live on a different model, from the 2026 re-run; its numbers are not the paper’s.
+            </p>
+          </section>
+        </div>
+      </>
+    )}
+
+    {id === 'naturally-constrained-reject-option-classification' && (
+      <div class="row wide-narrow">
+        <section class="plate" aria-labelledby="tested">
+          <div class="fig-head"><h2 id="tested">What the journal version tested</h2></div>
+          <div class="table-wrap">
+            <table class="data-table tested">
+              <tbody>
+                <tr><th scope="row">Number of classes</th><td>From 2 to 1,000</td></tr>
+                <tr><th scope="row">Synthetic data</th><td>Four 2-D datasets, three variants each: twelve in all</td></tr>
+                <tr><th scope="row">Benchmarks</th><td>Image classification and text classification</td></tr>
+                <tr><th scope="row">Transfer</th><td>CINIC10, and long-tailed iNaturalist19</td></tr>
+                <tr><th scope="row">Reported separately</th><td>Selective accuracy, reject accuracy and coverage</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">
+            No second live demo here: the same rule runs live on 10,000 CIFAR-100 test images in
+            {' '}<a href={`${rejectOption.isvcPage}#fig-threshold`}>Fig. 1 on the ISVC 2022 page</a>.
+          </p>
+        </section>
+        <section class="plate side" aria-labelledby="about-paper">
+          <div class="fig-head"><h2 id="about-paper">The paper</h2></div>
+          <div class="prose body"><Content /></div>
+        </section>
+      </div>
+    )}
+
+    {id === 'assessing-imagery-in-multimodal-mt' && (
+      <div class="row wide-narrow">
+        <section class="plate" aria-label="Fig. 1">
+          <ImageryFigure figNo={1} headingLevel={2} />
+        </section>
+        <section class="plate side" aria-labelledby="about-paper">
+          <div class="fig-head"><h2 id="about-paper">The paper</h2></div>
+          <div class="prose body"><Content /></div>
+        </section>
+      </div>
+    )}
+
+    {id === 'framework-for-semi-automatic-collection' && (
+      <div class="row wide-narrow">
+        <section class="plate" aria-label="Fig. 1">
+          <SatelliteFigure figNo={1} headingLevel={2} />
+        </section>
+        <section class="plate side" aria-labelledby="about-paper">
+          <div class="fig-head"><h2 id="about-paper">The paper</h2></div>
+          <div class="prose body"><Content /></div>
+        </section>
+      </div>
+    )}
+
+    {id === 'adaptive-qa-abstention' && (
+      <>
+        <div class="row wide-narrow">
+          <section class="plate" aria-labelledby="about-paper">
+            <div class="fig-head"><h2 id="about-paper">The question</h2></div>
+            <div class="prose body"><Content /></div>
+          </section>
+          <section class="plate" aria-label="Fig. 1">
+            <PairedOutcomes figNo={1} headingLevel={2} />
+          </section>
         </div>
 
-        <div class="detail-page__aside">
-          {(pub.data.metric || pub.data.award) && (
-            <aside class:list={['detail-note surface', !pub.data.metric && 'detail-note--award']}>
-              <p class="eyebrow">{pub.data.metric ? 'Signal' : '★ Award'}</p>
-              <p class="detail-note__signal">{pub.data.metric ?? pub.data.award}</p>
-            </aside>
-          )}
+        <section class="plate rr-results" aria-labelledby="rr-results">
+          <div class="fig-head"><h2 id="rr-results">Results</h2></div>
+          <p class="small muted">Llama 3.1 8B Instruct drafts and revises; {returnOrRevise.questions.toLocaleString('en-US')} test questions per retrieval setup. Preprint, not peer-reviewed.</p>
+          <dl class="readout">
+            <div><dt>Always revising, over returning</dt><dd><span class="big">+{findings.alwaysReviseGain}</span><span class="den">accuracy points (§5.1)</span></dd></div>
+            <div><dt>Learned policy, over always revising</dt><dd><span class="big">+{findings.gain}</span><span class="den">accuracy points, mean of 3 seeds (Table 1)</span></dd></div>
+            <div><dt>Oracle gap closed</dt><dd><span class="big">{findings.gapClosed}</span><span class="den">gain ÷ oracle gap (Table 1)</span></dd></div>
+            <div><dt>Harmful revisions still applied</dt><dd><span class="big">{findings.harmsStillRevisedExact}</span><span class="den">of the harms (Table 1, panel B)</span></dd></div>
+          </dl>
+          <PolicyTable1 figNo={2} headingLevel={3} />
+        </section>
 
-          <aside class="detail-note surface">
-            <p class="eyebrow">Summary</p>
-            <p class="detail-note__summary">{pub.data.tldr}</p>
-          </aside>
+        <section class="plate" aria-labelledby="rr-short">
+          <div class="fig-head"><h2 id="rr-short">Where it falls short</h2></div>
+          <ul class="negatives">
+            <li>
+              <b>It still makes many of the harmful revisions.</b> The policy revises {repairsRevisedRange} of the repairs, but
+              also {findings.harmsStillRevisedExact} of the harms (Table 1, panel B; §5.2).
+            </li>
+            <li>
+              <b>A draft-free RAG answer is the better alternative.</b> When a standard RAG answer, written from the question
+              and the evidence without the draft, is also available, choosing between the draft and that answer is stronger
+              by {findings.ragBeatsRevisionLlama} for Llama ({pts2(findings.ragMinusRevise.dpr)}, {pts2(findings.ragMinusRevise.bm25)}
+              {' '}and {pts2(findings.ragMinusRevise.monot5)} points with DPR, BM25 and BM25 → MonoT5; Table 16) and by
+              {' '}{findings.ragBeatsRevisionOlmo} for OLMo 3 7B. Adding revision as a third option gives no significant gain
+              (abstract, §5.6).
+            </li>
+            <li>
+              <b>Without its evidence, most of the gain goes.</b> When the evidence is masked, or replaced by evidence retrieved
+              for another question, the gain over always revising falls from {findings.gain} to {findings.maskedEvidenceGain}
+              {' '}points in every setup (§5.4).
+            </li>
+          </ul>
+        </section>
+
+        <div class="row wide-narrow">
+          <section class="plate" aria-label="Fig. 3">
+            <JudgeRelabel figNo={3} headingLevel={2} />
+          </section>
+          <section class="plate">
+            <HumanAudit headingLevel={2} />
+          </section>
         </div>
-      </header>
 
-      <div class="detail-page__grid">
-        <div class="detail-page__main">
-          <section class="detail-page__content surface">
+        <div class="row two">
+          <section class="plate" aria-labelledby="rr-limits">
+            <div class="fig-head"><h2 id="rr-limits">Limits</h2></div>
+            <ul class="negatives">
+              <li><b>Seeds.</b> {findings.seedsCaveat} (Limitations)</li>
+              <li><b>One annotator.</b> {findings.annotatorCaveat} (Limitations; App. A.10)</li>
+              <li><b>Scope.</b> Short-form, open-domain QA with three revision setups and three generator families; no long-form, multi-hop, domain-specific or high-stakes settings (Limitations).</li>
+              <li><b>Use.</b> “This is an accuracy study. The results do not establish deployment readiness.” (Ethical Considerations)</li>
+            </ul>
+          </section>
+          <section class="plate" aria-labelledby="rr-code">
+            <div class="fig-head"><h2 id="rr-code">Code and data</h2></div>
             <div class="prose">
-              <rendered.Content />
+              <p>Code and artifacts are not released.</p>
+              <p class="muted">The paper states that all datasets, passages and models it uses are public (Ethical Considerations).</p>
             </div>
           </section>
-
-          <CiteBlock bibtex={bibtex} downloadHref={bibHref} />
         </div>
+      </>
+    )}
 
-        <aside class="detail-page__aside">
-          {pub.data.highlights && pub.data.highlights.length > 0 && (
-            <section class="detail-note surface">
-              <h2>Highlights</h2>
-              <ul>
-                {pub.data.highlights.map((highlight) => (
-                  <li>{highlight}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+    {!['learning-when-to-say-i-dont-know', 'naturally-constrained-reject-option-classification', 'assessing-imagery-in-multimodal-mt', 'framework-for-semi-automatic-collection', 'adaptive-qa-abstention'].includes(id) && (
+      <section class="plate" aria-labelledby="about-paper">
+        <div class="fig-head"><h2 id="about-paper">The paper</h2></div>
+        <div class="prose body"><Content /></div>
+      </section>
+    )}
 
-          {relatedArtifacts.length > 0 && (
-            <section class="detail-note surface">
-              <h2>Related code and data</h2>
-              <ul>
-                {relatedArtifacts.map((artifact) => (
-                  <li>
-                    <a class="detail-note__link" href={artifact.data.repo} target="_blank" rel="noopener noreferrer">
-                      {artifact.data.name} <span aria-hidden="true">↗</span>
-                    </a>
-                    <span class="detail-note__sub">{artifact.data.summary}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </aside>
-      </div>
-    </article>
-  </section>
+    {artifacts.length > 0 && (
+      <section class="plate" aria-labelledby="related-code">
+        <div class="fig-head"><h2 id="related-code">Code</h2></div>
+        <ul class="code-list">
+          {artifacts.map((artifact) => (
+            <li>
+              <ul class="status"><li class="st code">Public code, not peer-reviewed</li></ul>
+              <h3><a href={artifact.data.repo} rel="noopener">{artifact.data.name}</a></h3>
+              <p class="small muted">{artifact.data.summary}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="small"><a href={`${base}publications/#code`}>All code, with what each repository reproduces</a></p>
+      </section>
+    )}
+
+    <section class="plate">
+      <CiteBlock bibtex={bibtex} downloadHref={bibHref(id)} />
+    </section>
+  </div>
 </BaseLayout>
+
+<style>
+  .paper-head h1 {
+    max-width: 30ch;
+  }
+
+  .paper-head .status {
+    margin-top: 2px;
+  }
+
+  .authors {
+    font-size: 15.5px;
+    color: var(--ink-2);
+  }
+
+  .authors strong {
+    color: var(--ink);
+  }
+
+  .venue {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .pre-flag .st {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 700;
+    gap: 12px;
+    letter-spacing: -0.01em;
+  }
+
+  .pre-flag .st::before {
+    width: 16px;
+    height: 16px;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  @media (min-width: 720px) {
+    .pre-flag .st {
+      font-size: 26px;
+    }
+  }
+
+  .plate > .fig-head + :global(*) {
+    margin-top: 14px;
+  }
+
+  .side {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .side > .fig-head + * {
+    margin-top: 0;
+  }
+
+  .body :global(h2) {
+    font-size: 19px;
+  }
+
+  .tested th[scope='row'] {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .rr-results {
+    display: grid;
+    gap: 18px;
+  }
+
+  .rr-results > .fig-head + * {
+    margin-top: 0;
+  }
+
+  .rr-results > .readout .big {
+    font-size: 23px;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 720px) {
+    .rr-results > .readout .big {
+      font-size: 30px;
+    }
+  }
+
+  .negatives {
+    display: grid;
+    gap: 12px;
+    padding-left: 1.2em;
+    max-width: 78ch;
+  }
+
+  .code-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 14px 40px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 10px;
+  }
+
+  @media (min-width: 1000px) {
+    .code-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .code-list > li {
+    display: grid;
+    gap: 4px;
+    border-top: 1px solid var(--grid);
+    padding-top: 12px;
+    min-width: 0;
+  }
+
+  .code-list h3 a {
+    text-decoration: none;
+  }
+
+  .code-list h3 a:hover {
+    text-decoration: underline;
+  }
+</style>

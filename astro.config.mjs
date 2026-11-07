@@ -10,6 +10,13 @@ export default defineConfig({
     sitemap(),
   ],
   prefetch: { prefetchAll: true },
+  // Pages merged or retired in the 2026-11 redesign keep their old URLs working.
+  redirects: {
+    '/news': '/',
+    '/faq': '/about/',
+    '/experience': '/about/#experience',
+    '/artifacts': '/publications/#code',
+  },
   // Astro 7 defaults to JSX-style whitespace stripping ('jsx'), which drops the
   // spaces between adjacent inline elements. Keep the HTML-aware compression the
   // site was written against.

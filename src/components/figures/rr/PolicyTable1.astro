@@ -1,0 +1,252 @@
+---
+// Return or Revise? (preprint, not peer-reviewed), Table 1 as a figure:
+// return → always revise → learned policy → oracle, per retrieval setup.
+// Every number comes from src/data/paper-figures.ts.
+import { setups, table1 } from '../../../data/paper-figures';
+
+interface Props {
+  figNo: number;
+  headingLevel?: 2 | 3;
+}
+const { figNo, headingLevel = 2 } = Astro.props as Props;
+const H = `h${headingLevel}` as 'h2' | 'h3';
+const uid = `rr-table1-${figNo}`;
+
+const fmt = (digits: number) =>
+  new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const f2 = fmt(2).format;
+const f1 = fmt(1).format;
+const signed = (v: number) => `${v >= 0 ? '+' : '−'}${f2(Math.abs(v))}`;
+
+// Axis in accuracy points. Chosen to hold every value in Table 1 with room.
+const lo = 46;
+const hi = 62;
+const x = (v: number) => `${(((v - lo) / (hi - lo)) * 100).toFixed(3)}%`;
+const ticks = [46, 50, 54, 58, 62];
+
+const rows = setups.map((s) => ({ ...s, ...table1[s.id] }));
+---
+
+<figure class="t1" aria-labelledby={`${uid}-title`}>
+  <div class="fig-head">
+    <span class="fig-no">Fig. {figNo}</span>
+    <H id={`${uid}-title`}>A learned policy closes part of the gap between always revising and an oracle</H>
+  </div>
+
+  <div class="legend">
+    <span><span class="mk ret" aria-hidden="true"></span>always return the draft</span>
+    <span><span class="mk rev" aria-hidden="true"></span>always revise</span>
+    <span><span class="sw ink"></span>gap closed by the policy</span>
+    <span><span class="sw open" style="box-shadow: inset 0 0 0 1px var(--ink)"></span>rest of the oracle gap</span>
+  </div>
+
+  <ol class="tracks" aria-hidden="true">
+    {rows.map((r) => (
+      <li>
+        <p class="t-h"><b>{r.label}</b> <span class="muted">policy {f2(r.policy)}%, closes {f1(r.gapClosed)}% of the gap</span></p>
+        <div class="trk">
+          <span class="base" style={`left:${x(r.ret)};right:calc(100% - ${x(r.oracle)})`}></span>
+          <span class="gap" style={`left:${x(r.revise)};right:calc(100% - ${x(r.oracle)})`}></span>
+          <span class="closed" style={`left:${x(r.revise)};right:calc(100% - ${x(r.policy)})`}></span>
+          <span class="mk ret" style={`left:${x(r.ret)}`}></span>
+          <span class="mk rev" style={`left:${x(r.revise)}`}></span>
+        </div>
+      </li>
+    ))}
+  </ol>
+  <div class="axis" aria-hidden="true">
+    {ticks.map((t) => <span style={`left:${x(t)}`}>{t}%</span>)}
+  </div>
+  <p class="axis-t" aria-hidden="true">Test accuracy, Llama 3.1 8B Instruct</p>
+
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Table 1, panel A, as reported">
+    <table class="data-table">
+      <caption>Panel A. Accuracy and outcome rates (%), 25,870 test questions per setup</caption>
+      <thead>
+        <tr>
+          <th scope="col">Setup</th>
+          <th scope="col" class="num">Repair</th>
+          <th scope="col" class="num">Harm</th>
+          <th scope="col" class="num">Return</th>
+          <th scope="col" class="num">Revise</th>
+          <th scope="col" class="num">Policy</th>
+          <th scope="col" class="num">Oracle</th>
+          <th scope="col" class="num">Gain vs revise</th>
+          <th scope="col" class="num">Gap closed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row"><span aria-hidden="true">{r.label}</span><span class="vh">{r.spoken}</span></th>
+            <td class="num">{f2(r.repair)}</td>
+            <td class="num">{f2(r.harm)}</td>
+            <td class="num">{f2(r.ret)}</td>
+            <td class="num">{f2(r.revise)}</td>
+            <td class="num">{f2(r.policy)} ± {f2(r.policySd)}</td>
+            <td class="num">{f2(r.oracle)}</td>
+            <td class="num">{signed(r.gain)} ± {f2(r.gainSd)}†</td>
+            <td class="num">{f1(r.gapClosed)} ± {f1(r.gapClosedSd)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Table 1, panel B, as reported">
+    <table class="data-table">
+      <caption>Panel B. What the policy revises (%), mean over three training seeds</caption>
+      <thead>
+        <tr>
+          <th scope="col">Setup</th>
+          <th scope="col" class="num">Revises, of all questions</th>
+          <th scope="col" class="num">Of the repairs</th>
+          <th scope="col" class="num">Of the harms</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row"><span aria-hidden="true">{r.label}</span><span class="vh">{r.spoken}</span></th>
+            <td class="num">{f1(r.revisionRate)}</td>
+            <td class="num">{f1(r.repairsRevised)}</td>
+            <td class="num">{f1(r.harmsRevised)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <figcaption>
+    <b>Fig. {figNo}.</b> Table 1 of the preprint (§5.1–5.2). Repair and harm are the share of questions that revision
+    turns from wrong to right and from right to wrong. The oracle picks the better branch for every question; its gap over
+    always revising equals the harm rate. Gap closed is the policy’s gain over always revising divided by that gap. Policy
+    cells are the mean ± SD over three training seeds; † marks the paper’s run-level significance test. The policy is a
+    LoRA-trained scorer whose checkpoint and threshold were chosen on the development split.
+  </figcaption>
+</figure>
+
+<style>
+  .t1 {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .mk {
+    display: inline-block;
+    flex: none;
+  }
+
+  .mk.ret {
+    width: 11px;
+    height: 11px;
+    background: var(--plate);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .mk.rev {
+    width: 3px;
+    height: 14px;
+    background: var(--ink);
+  }
+
+  .tracks {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+    margin-top: 4px;
+  }
+
+  .t-h {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+
+  .trk {
+    position: relative;
+    height: 22px;
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px);
+    background-size: 25% 100%;
+    background-position: 0 0;
+    border-left: 1px solid var(--grid);
+    border-right: 1px solid var(--grid);
+  }
+
+  .trk > span {
+    position: absolute;
+  }
+
+  .base {
+    top: 50%;
+    height: 1px;
+    background: var(--ink-3);
+  }
+
+  .gap {
+    top: 3px;
+    bottom: 3px;
+    background: var(--plate);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .closed {
+    top: 3px;
+    bottom: 3px;
+    background: var(--ink);
+  }
+
+  .trk .mk.ret {
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .trk .mk.rev {
+    top: 50%;
+    height: 22px;
+    transform: translate(-50%, -50%);
+  }
+
+  .axis {
+    position: relative;
+    height: 16px;
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-top: -8px;
+  }
+
+  .axis span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  .axis span:first-child {
+    transform: none;
+  }
+
+  .axis span:last-child {
+    transform: translateX(-100%);
+  }
+
+  .axis-t {
+    font-size: 12.5px;
+    color: var(--ink-3);
+    margin-top: -10px;
+    text-align: center;
+  }
+
+  .data-table th[scope='row'] {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .data-table td.num {
+    white-space: nowrap;
+  }
+
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+</style>

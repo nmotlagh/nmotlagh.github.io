@@ -1,0 +1,212 @@
+---
+// Return or Revise? (preprint, not peer-reviewed), the four paired outcomes.
+// A definition, drawn after the paper's Fig. 1, plus the two held-out cases
+// the paper shows in its Fig. 2.
+import { outcomes } from '../../../data/paper-figures';
+
+interface Props {
+  figNo: number;
+  headingLevel?: 2 | 3;
+}
+const { figNo, headingLevel = 2 } = Astro.props as Props;
+const H = `h${headingLevel}` as 'h2' | 'h3';
+const uid = `rr-paired-${figNo}`;
+const byId = Object.fromEntries(outcomes.map((o) => [o.id, o]));
+
+// Grid order: rows = draft right / wrong, columns = revision right / wrong.
+const cells = [
+  { ...byId.preserved, draft: true, revision: true, effect: 'tie, 0', key: false },
+  { ...byId.harm, draft: true, revision: false, effect: '−1', key: true },
+  { ...byId.repair, draft: false, revision: true, effect: '+1', key: true },
+  { ...byId.unrecovered, draft: false, revision: false, effect: 'tie, 0', key: false },
+];
+---
+
+<figure class="paired" aria-labelledby={`${uid}-title`}>
+  <div class="fig-head">
+    <span class="fig-no">Fig. {figNo}</span>
+    <H id={`${uid}-title`}>Four outcomes when one answer is graded twice</H>
+  </div>
+
+  <p class="small muted">
+    Grade the draft and its revision with the same judge, and every question lands in one cell. Each cell shows the draft
+    and the revision as two squares.
+  </p>
+
+  <table class="grid">
+    <caption class="vh">Paired outcomes by draft and revision correctness</caption>
+    <thead>
+      <tr>
+        <td></td>
+        <th scope="col">Revision right</th>
+        <th scope="col">Revision wrong</th>
+      </tr>
+    </thead>
+    <tbody>
+      {[0, 1].map((row) => (
+        <tr>
+          <th scope="row">Draft {row === 0 ? 'right' : 'wrong'}</th>
+          {cells.slice(row * 2, row * 2 + 2).map((c) => (
+            <td class:list={['cell', c.key && 'key']}>
+              <b>{c.label}</b>
+              <span class="glyph" aria-hidden="true">
+                <span class:list={['sw', c.draft ? 'ink' : 'hatch']}></span>
+                <span class:list={['sw', c.revision ? 'ink' : 'hatch']}></span>
+              </span>
+              <span class="eff">{c.effect}</span>
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="eq">
+    Net accuracy change from revising = repaired − harmed
+  </p>
+
+  <div class="legend">
+    <span><span class="sw ink"></span>right</span>
+    <span><span class="sw hatch"></span>wrong</span>
+    <span><span class="sw open" style="box-shadow: inset 0 0 0 2px var(--ink)"></span>the two cells where returning and revising differ</span>
+  </div>
+
+  <div class="cases">
+    <p class="cases-h">Two held-out cases from the paper (Fig. 2), with the same retriever and refiner (the model that revises)</p>
+    <dl>
+      <div>
+        <dt>Repaired <span class="muted">· NQ-Open, DPR</span></dt>
+        <dd>
+          <q>Who wrote the song Going to Kansas City?</q>
+          <span class="swap">Charlie Christian → Jerry Leiber and Mike Stoller</span>
+          <span class="muted">The top passage states the correct answer, and the refiner adopts it.</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Harmed <span class="muted">· TriviaQA, DPR</span></dt>
+        <dd>
+          <q>Who was the second wife of Henry VIII?</q>
+          <span class="swap">Anne Boleyn → Anne of Cleves</span>
+          <span class="muted">The passage confirms the draft, but the refiner switches to another name from the same passage.</span>
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <figcaption>
+    <span class="conceptual">Conceptual</span> <b>Fig. {figNo}.</b> A definition, after Fig. 1 of the preprint. The two
+    diagonal cells are ties. Knowing only whether the draft is right picks a row, not a cell; the decision turns on the
+    two outlined cells.
+  </figcaption>
+</figure>
+
+<style>
+  .paired {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 14px;
+  }
+
+  .grid th,
+  .grid td {
+    border: 1px solid var(--grid);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+    min-width: 0;
+  }
+
+  .grid thead td {
+    border-top-color: transparent;
+    border-left-color: transparent;
+    width: 28%;
+  }
+
+  .grid th {
+    font-size: 13px;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  .cell b {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .cell .glyph,
+  .cell .eff {
+    display: flex;
+  }
+
+  .grid .cell b {
+    font-family: var(--display);
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .grid .cell.key {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  .glyph {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .glyph .sw {
+    width: 14px;
+    height: 14px;
+  }
+
+  .eff {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .eq {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .cases {
+    display: grid;
+    gap: 8px;
+    border-top: 1px solid var(--grid);
+    padding-top: 12px;
+  }
+
+  .cases-h {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .cases dl {
+    display: grid;
+    gap: 12px;
+  }
+
+  .cases dt {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .cases dd {
+    margin: 2px 0 0;
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+  }
+
+  .swap {
+    font-weight: 500;
+  }
+</style>

@@ -1,5 +1,5 @@
 {
-  "name": "Reject-option classification",
+  "name": "Reject-option classification (ISVC 2022, MVA 2025)",
   "repo": "https://github.com/osu-cvl/learning-idk",
   "summary": "Companion code for ISVC 2022 / MVA 2025: per-class reject-option classification with binomial threshold search.",
   "stack": [
@@ -9,7 +9,7 @@
   ],
   "reproduce": [
     "Learn per-class reject thresholds from precomputed classifier logits and labels.",
-    "Evaluate select accuracy, reject accuracy, and coverage for the learned thresholds.",
+    "Evaluate selective accuracy, reject accuracy, and coverage for the learned thresholds.",
     "Run the included calibration and threshold-analysis utilities; no coverage-curve exporter is bundled."
   ],
   "tiesTo": [

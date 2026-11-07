@@ -1,138 +1,473 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import SectionHeading from "../../components/SectionHeading.astro";
-import { getEntry, render } from "astro:content";
-import { Image } from "astro:assets";
-import headshot from "../../assets/headshot.jpg";
-import { SITE_URL, links, person } from "../../data/site";
-import { PERSON_ID, breadcrumbNode, graph, personNode, websiteNode } from "../../utils/schema";
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getEntry, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import headshot from '../../assets/headshot.jpg';
+import { SITE_URL, links, listAnd, person } from '../../data/site';
+import { rules } from '../../data/home';
+import { PERSON_ID, WEBSITE_ID, breadcrumbNode, graph, personNode, websiteNode } from '../../utils/schema';
 
-const about = await getEntry("pages", "about");
-if (!about) throw new Error("Missing content collection entry: pages/about");
+const base = import.meta.env.BASE_URL;
+const resumeHref = `${base}resume.pdf`;
+
+const about = await getEntry('pages', 'about');
+if (!about) throw new Error('Missing content collection entry: pages/about');
 const { Content } = await render(about);
 
-const experience = await getEntry("pages", "experience");
+const experience = await getEntry('pages', 'experience');
+if (!experience) throw new Error('Missing content collection entry: pages/experience');
+const items = experience.data.items ?? [];
+const education = experience.data.education ?? [];
+const service = experience.data.service ?? [];
 
-const resumeHref = `${import.meta.env.BASE_URL}resume.pdf`;
-const emailHref = links.email;
+const isTeaching = (role: string) => /Teaching Associate/.test(role);
+
+/** "Computer Engineer II — DCS Corp" -> title and organisation. */
+const splitRole = (role: string) => {
+  const [title, org] = role.split(/\s+—\s+/);
+  return { title, org };
+};
+
+/** "May 2025 — Present" -> "May 2025 – present"; "2020 — 2021" -> "2020–2021". */
+const range = (timeframe: string) => {
+  const parts = timeframe.split(/\s*—\s*/).map((part) => (part === 'Present' ? 'present' : part));
+  if (parts.length !== 2) return timeframe;
+  return parts.some((part) => part.includes(' ')) ? parts.join(' – ') : parts.join('–');
+};
+
+const timeline = items
+  .filter((item) => !isTeaching(item.role))
+  .map((item) => {
+    const { title, org } = splitRole(item.role);
+    return { ...item, title, org, when: range(item.timeframe) };
+  });
+
+// Teaching gets one line: the graduate role, which the resume also lists.
+const teachingItem = items.find((item) => /^Graduate Teaching/.test(item.role));
+const teaching = teachingItem
+  ? {
+      ...splitRole(teachingItem.role),
+      when: range(teachingItem.timeframe),
+      detail: teachingItem.bullets?.[0] ?? '',
+    }
+  : undefined;
+const lowerFirst = (value: string) => value.charAt(0).toLowerCase() + value.slice(1);
+
+const updated = about.data.updated ?? person.updated;
 
 const structuredData = graph([
   websiteNode(),
   {
-    "@type": "AboutPage",
-    "@id": `${SITE_URL}/about/#page`,
+    '@type': 'ProfilePage',
+    '@id': `${SITE_URL}/about/#page`,
     url: `${SITE_URL}/about/`,
-    name: "About Nick Kashani Motlagh",
-    dateModified: about.data.updated,
-    mainEntity: { "@id": PERSON_ID },
-    inLanguage: "en-US",
+    name: `About ${person.name}`,
+    dateModified: updated,
+    isPartOf: { '@id': WEBSITE_ID },
+    about: { '@id': PERSON_ID },
+    mainEntity: { '@id': PERSON_ID },
+    inLanguage: 'en-US',
   },
-  personNode(experience?.data.education ?? []),
+  personNode(education),
   breadcrumbNode([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "About", url: `${SITE_URL}/about/` },
+    { name: 'Home', url: `${SITE_URL}/` },
+    { name: 'About', url: `${SITE_URL}/about/` },
   ]),
 ]);
+
+const description = `About ${person.name}: PhD in Computer Science and Engineering, Ohio State, 2026; four first-author peer-reviewed papers; Springer Best Paper Award, ISVC 2022. Experience, education, service and contact. ${person.availability}; ${person.citizenship}; ${person.relocation.toLowerCase()}.`;
 ---
 
-<BaseLayout
-  title="About"
-  description={person.description}
-  structuredData={structuredData}
->
-  <section class="section">
-    <div class="site-shell stack">
-      <SectionHeading as="h1" index="01" eyebrow="About" title="Nick Kashani Motlagh" />
-
-      <div class="about-page__layout">
-        <div class="prose about-page__body">
+<BaseLayout title="About" description={description} structuredData={structuredData}>
+  <div class="wall">
+    <div class="row wide-narrow">
+      <section class="plate head" aria-labelledby="name">
+        <div class="head__id">
+          <Image
+            class="head__photo"
+            src={headshot}
+            alt={`Head-and-shoulders photo of ${person.name} against a grey background`}
+            width={240}
+            height={235}
+            widths={[120, 240, 360]}
+            sizes="(min-width: 720px) 112px, 80px"
+            loading="eager"
+          />
+          <div class="head__name">
+            <h1 id="name">{person.name}</h1>
+            <p class="muted">Machine learning researcher and engineer</p>
+          </div>
+        </div>
+        <p class="head__pitch">{person.pitch}</p>
+        <div class="prose bio">
           <Content />
         </div>
+      </section>
 
-        <figure class="about-page__portrait">
-          <p class="fig-label" aria-hidden="true">FIG.1</p>
-          <Image
-            src={headshot}
-            alt="Nick Kashani Motlagh"
-            width={600}
-            height={720}
-            widths={[240, 360, 600]}
-            sizes="(max-width: 640px) 12rem, 20rem"
-          />
-          <figcaption>{person.name} · Columbus, Ohio</figcaption>
-        </figure>
-      </div>
+      <section class="plate" id="how-i-work" aria-labelledby="how-title">
+        <h2 id="how-title" class="plate-title">How I work</h2>
+        <ol class="rules">
+          {rules.map((rule) => (
+            <li>
+              <h3>{rule.rule}</h3>
+              <p class="small muted">{rule.detail}</p>
+              <a class="rules__ev" href={rule.evidence.href}>{rule.evidence.label}</a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
 
-      <div class="about-page__actions">
-        <a class="button" href={emailHref}>Email me</a>
-        <a class="button button--ghost" href={resumeHref} target="_blank" rel="noopener noreferrer">
-          Resume (PDF)
-        </a>
+    <div class="row wide-narrow">
+      <section class="plate" id="experience" aria-labelledby="experience-title">
+        <h2 id="experience-title" class="plate-title">Experience</h2>
+        <ol class="timeline">
+          {timeline.map((item) => (
+            <li class="tl">
+              <p class="tl__when">{item.when}</p>
+              <div class="tl__body">
+                <h3>{item.title}</h3>
+                <p class="tl__org small muted">
+                  {[item.org, item.location].filter(Boolean).join(' · ')}
+                </p>
+                {item.bullets && item.bullets.length > 0 && (
+                  <ul class="tl__bullets small">
+                    {item.bullets.map((bullet) => (
+                      <li set:html={bullet} />
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div class="stack">
+        <section class="plate" id="education" aria-labelledby="education-title">
+          <h2 id="education-title" class="plate-title">Education</h2>
+          <ol class="entries">
+            {education.map((item) => (
+              <li>
+                <h3>{item.degree}, {item.field}</h3>
+                <p class="small muted">{item.institution} · {range(item.timeframe)}</p>
+                {item.notes?.map((note) => <p class="small" set:html={note} />)}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section class="plate" id="service" aria-labelledby="service-title">
+          <h2 id="service-title" class="plate-title">Service and teaching</h2>
+          <dl class="entries">
+            {service.map((item) => (
+              <div>
+                <dt>{item.role}</dt>
+                <dd class="small">{listAnd(item.venues)}</dd>
+              </div>
+            ))}
+            {teaching && (
+              <div>
+                <dt>Teaching</dt>
+                <dd class="small">
+                  {teaching.title}, {teaching.org}, {teaching.when}: <span set:html={lowerFirst(teaching.detail)} />
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
       </div>
     </div>
-  </section>
+
+    <section class="plate contact" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title" class="plate-title">Contact</h2>
+      <div class="contact__grid">
+        <div class="contact__main">
+          <p class="contact__email">
+            <a href={links.email} data-analytics-event="Email">{person.email}</a>
+          </p>
+          <ul class="tlinks" aria-label="Resume and profiles">
+            <li><a href={resumeHref} data-analytics-event="Resume">Resume (PDF)</a></li>
+            <li><a href={links.scholar}>Google Scholar</a></li>
+            <li><a href={links.github}>GitHub</a></li>
+            <li><a href={links.linkedin}>LinkedIn</a></li>
+          </ul>
+        </div>
+        <dl class="contact__facts small">
+          <div>
+            <dt>Status</dt>
+            <dd>{person.availability}</dd>
+          </div>
+          <div>
+            <dt>Looking for</dt>
+            <dd>{person.focus}.</dd>
+          </div>
+          <div>
+            <dt>Work authorization</dt>
+            <dd>{person.citizenship}; {person.sponsorship.toLowerCase()}</dd>
+          </div>
+          <div>
+            <dt>Location</dt>
+            <dd>Columbus, Ohio; {person.relocation.toLowerCase()}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
-  .about-page__layout {
+  .plate-title {
+    margin-bottom: 18px;
+  }
+
+  /* ---------------------------------------------------------- head */
+
+  .head {
     display: grid;
-    gap: clamp(2rem, 1rem + 4vw, 5rem);
-    padding-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
-    border-top: var(--hairline);
+    gap: 18px;
+    align-content: start;
   }
 
-  .about-page__body {
-    max-width: 40rem;
-  }
-
-  .about-page__portrait {
-    position: relative;
-    width: min(100%, 20rem);
-    margin: 0;
-    padding: 2.5rem 0.75rem 0.75rem;
-    border: var(--hairline);
-    background: var(--color-bg-alt);
-  }
-
-  .about-page__portrait :global(img) {
-    width: 100%;
-    aspect-ratio: 5 / 6;
-    object-fit: cover;
-    object-position: center 25%;
-  }
-
-  .about-page__portrait figcaption {
-    margin-top: 0.7rem;
-    color: var(--color-text-soft);
-    font: 500 0.625rem / 1.4 var(--font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  /* After the base portrait rule, so sticky wins over position: relative. */
-  @media (min-width: 960px) {
-    .about-page__layout {
-      grid-template-columns: minmax(0, 40rem) minmax(16rem, 20rem);
-      justify-content: space-between;
-      align-items: start;
-    }
-
-    .about-page__portrait {
-      position: sticky;
-      top: calc(var(--header-h) + 1.5rem);
-    }
-  }
-
-  .about-page__actions {
+  .head__id {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 16px;
   }
 
-  @media (max-width: 959px) {
-    .about-page__portrait {
-      order: -1;
-      width: min(100%, 13rem);
+  .head__photo {
+    flex: none;
+    width: 80px;
+    height: auto;
+    aspect-ratio: 240 / 235;
+    object-fit: cover;
+    background: var(--grid-2);
+  }
+
+  .head__name {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .head__pitch {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    max-width: 34ch;
+    text-wrap: balance;
+  }
+
+  .bio {
+    border-top: 2px solid var(--rule);
+    padding-top: 16px;
+  }
+
+  .bio :global(p) {
+    color: var(--ink-2);
+  }
+
+  .bio :global(p:first-child) {
+    color: var(--ink);
+  }
+
+  @media (min-width: 720px) {
+    .head__photo {
+      width: 112px;
+    }
+    .head__id {
+      gap: 22px;
+    }
+    .head__pitch {
+      font-size: 26px;
+    }
+  }
+
+  /* ------------------------------------------------------ how I work */
+
+  .rules {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+
+  .rules li {
+    display: grid;
+    gap: 3px;
+    padding: 12px 0;
+    border-top: 1px solid var(--grid);
+  }
+
+  .rules li:first-child {
+    border-top: 2px solid var(--rule);
+  }
+
+  .rules h3 {
+    font-size: 17px;
+  }
+
+  .rules__ev {
+    font-size: 14px;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* ------------------------------------------------------ timeline */
+
+  .timeline {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+
+  .tl {
+    display: grid;
+    gap: 4px 24px;
+    padding: 14px 0 16px;
+    border-top: 1px solid var(--grid);
+  }
+
+  .tl:first-child {
+    border-top: 2px solid var(--rule);
+  }
+
+  .tl__when {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .tl__body {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .tl__bullets {
+    margin-top: 4px;
+    padding-left: 1.1em;
+    display: grid;
+    gap: 4px;
+    max-width: var(--measure);
+  }
+
+  .tl__bullets :global(strong) {
+    font-weight: 600;
+  }
+
+  @media (min-width: 720px) {
+    .tl {
+      grid-template-columns: 11rem minmax(0, 1fr);
+    }
+    .tl__when {
+      padding-top: 2px;
+    }
+  }
+
+  /* ------------------------------------------ education and service */
+
+  .stack {
+    display: grid;
+    gap: 1px;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+  }
+
+  .entries {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+  }
+
+  .entries > li,
+  .entries > div {
+    display: grid;
+    gap: 3px;
+    padding: 12px 0;
+    border-top: 1px solid var(--grid);
+  }
+
+  .entries > :first-child {
+    border-top: 2px solid var(--rule);
+  }
+
+  .entries h3 {
+    font-size: 16px;
+  }
+
+  .entries dt {
+    font-weight: 600;
+  }
+
+  .entries dd {
+    margin: 0;
+  }
+
+  /* --------------------------------------------------------- contact */
+
+  .contact__grid {
+    display: grid;
+    gap: 18px 48px;
+    border-top: 2px solid var(--rule);
+    padding-top: 14px;
+  }
+
+  .contact__email {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 22px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .contact__email a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .contact__facts {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .contact__facts > div {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .contact__facts dt {
+    color: var(--ink-2);
+  }
+
+  .contact__facts dd {
+    margin: 0;
+  }
+
+  @media (max-width: 420px) {
+    .contact__facts > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .contact__email {
+      font-size: 28px;
+    }
+  }
+
+  @media (min-width: 1000px) {
+    .contact__grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: start;
     }
   }
 </style>

@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import SectionHeading from '../../components/SectionHeading.astro';
 import PublicationCard from '../../components/PublicationCard.astro';
 import { getCollection, getEntry } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
-import { SITE_URL } from '../../data/site';
+import { SITE_URL, links } from '../../data/site';
+import { returnOrRevise } from '../../data/paper-figures';
 import {
+  artifactNode,
   breadcrumbNode,
   graph,
   personNode,
@@ -13,26 +14,33 @@ import {
   publicationUrl,
   websiteNode,
 } from '../../utils/schema';
+import { isPreprint, paperHref, sortPapers } from './_papers';
 
-const publications = (await getCollection('publications', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.year - a.data.year,
+const base = import.meta.env.BASE_URL;
+const publications = sortPapers(await getCollection('publications', ({ data }) => !data.draft));
+const peerReviewed = publications.filter((entry) => !isPreprint(entry));
+const preprints = publications.filter(isPreprint);
+const titleById = new Map(publications.map((pub) => [pub.id, pub.data.title]));
+
+/** Code entries in reading order: each paper's code, then its follow-up. */
+const CODE_ORDER = [
+  'learning-idk',
+  'learning-idk-modern-backbones',
+  'calibration',
+  'construction-site-satellite-imagery',
+  'construction-site-satellite-imagery-rebuild',
+];
+const rank = (entry: CollectionEntry<'artifacts'>) => {
+  const i = CODE_ORDER.indexOf(entry.id);
+  return i === -1 ? CODE_ORDER.length : i;
+};
+const artifacts = (await getCollection('artifacts')).sort(
+  (a, b) => rank(a) - rank(b) || a.data.name.localeCompare(b.data.name),
 );
-const isCurrentManuscript = (entry: CollectionEntry<'publications'>) =>
-  entry.data.preprint || entry.data.citation?.type === 'unpublished';
-const currentManuscripts = publications.filter(isCurrentManuscript);
-const peerReviewedPublications = publications.filter((entry) => !isCurrentManuscript(entry));
-const artifactEntries = (await getCollection('artifacts')).sort((a, b) => a.id.localeCompare(b.id));
-const artifactMap = new Map<string, CollectionEntry<'artifacts'>[]>();
-artifactEntries.forEach((artifact) => {
-  artifact.data.tiesTo.forEach((slug) => {
-    if (!artifactMap.has(slug)) {
-      artifactMap.set(slug, []);
-    }
-    artifactMap.get(slug)?.push(artifact);
-  });
-});
+const repoPath = (url: string) => url.replace(/^https:\/\/github\.com\//, '').replace(/\/tree\/[^/]+\//, ' › ');
 
 const experience = await getEntry('pages', 'experience');
+const ordered = [...peerReviewed, ...preprints];
 
 const structuredData = graph([
   websiteNode(),
@@ -40,14 +48,13 @@ const structuredData = graph([
     '@type': 'CollectionPage',
     '@id': `${SITE_URL}/publications/#page`,
     url: `${SITE_URL}/publications/`,
-    name: 'Publications — Nick Kashani Motlagh',
+    name: 'Research: papers and code. Nick Kashani Motlagh',
     inLanguage: 'en-US',
     mainEntity: {
       '@type': 'ItemList',
-      itemListOrder: 'https://schema.org/ItemListOrderDescending',
-      numberOfItems: publications.length,
+      numberOfItems: ordered.length,
       // Peer-reviewed first, matching the page order.
-      itemListElement: [...peerReviewedPublications, ...currentManuscripts].map((entry, index) => ({
+      itemListElement: ordered.map((entry, index) => ({
         '@type': 'ListItem',
         position: index + 1,
         url: publicationUrl(entry.id),
@@ -57,76 +64,172 @@ const structuredData = graph([
   },
   personNode(experience?.data.education ?? []),
   ...publications.map(publicationNode),
+  ...artifacts.map(artifactNode),
   breadcrumbNode([
     { name: 'Home', url: `${SITE_URL}/` },
-    { name: 'Publications', url: `${SITE_URL}/publications/` },
+    { name: 'Research', url: `${SITE_URL}/publications/` },
   ]),
 ]);
 ---
 
 <BaseLayout
-  title="Publications"
-  description="Peer-reviewed papers, preprints, and current manuscript notes spanning selective prediction, multimodal machine translation, and dependable LLM systems."
+  title="Research"
+  description="Four first-author peer-reviewed papers on when a model should decline to answer and how to evaluate it, one preprint (not peer-reviewed), and the public code behind them."
   structuredData={structuredData}
 >
-  <section class="section">
-    <div class="site-shell archive-page">
-      <div class="archive-page__header">
-        <div>
-          <SectionHeading
-            as="h1"
-            index="03"
-            eyebrow="Research"
-            title="Four peer-reviewed first-author papers."
-          />
-        </div>
+  <div class="wall">
+    <header class="plate page-head">
+      <h1>Research</h1>
+      <p class="lede">
+        Four first-author peer-reviewed papers, one preprint, and the code behind them. Each paper has its own page with
+        its figure, its results and a citation.
+      </p>
+      <ul class="tlinks">
+        <li><a href={links.scholar} rel="me noopener">Google Scholar</a></li>
+        <li><a href="#code">Code</a></li>
+        <li><a href={`${base}citations.bib`}>All citations (.bib)</a></li>
+      </ul>
+      <ul class="status key" aria-label="Status marks">
+        <li class="st">Peer-reviewed</li>
+        <li class="st pre">Preprint, not peer-reviewed</li>
+        <li class="st code">Public code, not peer-reviewed</li>
+      </ul>
+    </header>
 
+    <section class="plate" aria-labelledby="peer-reviewed">
+      <div class="fig-head"><h2 id="peer-reviewed">Peer-reviewed papers</h2></div>
+      <div class="list">
+        {peerReviewed.map((pub) => <PublicationCard entry={pub} />)}
       </div>
+    </section>
 
-      <section class="publication-group" aria-labelledby="peer-reviewed-heading">
-        <div class="publication-group__heading">
-          <p class="eyebrow"><span class="label__index">3.1</span><span>Peer-reviewed</span></p>
-          <h2 id="peer-reviewed-heading">Published papers</h2>
-        </div>
-        <div class="publication-grid grid grid--2 archive-page__grid">
-          {peerReviewedPublications.map((pub) => (
-            <PublicationCard entry={pub} artifacts={artifactMap.get(pub.id)} />
-          ))}
+    {preprints.length > 0 && (
+      <section class="plate" aria-labelledby="preprints">
+        <div class="fig-head"><h2 id="preprints">Preprint, not peer-reviewed</h2></div>
+        <div class="list">
+          {preprints.map((pub) => <PublicationCard entry={pub} />)}
         </div>
       </section>
+    )}
 
-      {currentManuscripts.length > 0 && (
-        <section class="publication-group" aria-labelledby="current-manuscripts-heading">
-          <div class="publication-group__heading">
-            <p class="eyebrow"><span class="label__index">3.2</span><span>Not yet peer-reviewed</span></p>
-            <h2 id="current-manuscripts-heading">Preprints & manuscripts</h2>
-          </div>
-          <div class="publication-grid grid grid--2 archive-page__grid">
-            {currentManuscripts.map((pub) => (
-              <PublicationCard entry={pub} artifacts={artifactMap.get(pub.id)} />
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
-  </section>
+    <section class="plate" id="code" aria-labelledby="code-title">
+      <div class="fig-head"><h2 id="code-title">Code</h2></div>
+      <p class="intro muted">
+        Public repositories behind the papers, each with what it reproduces. Code is not peer-reviewed, including the
+        2026 follow-ups.
+      </p>
+      <ul class="code-list">
+        {artifacts.map((artifact) => {
+          const ties = artifact.data.tiesTo.filter((slug) => titleById.has(slug));
+          return (
+            <li class="repo-item">
+              <ul class="status"><li class="st code">Public code</li></ul>
+              <h3 id={`code-${artifact.id}`}><a href={artifact.data.repo} rel="noopener">{artifact.data.name}</a></h3>
+              <p class="repo">{repoPath(artifact.data.repo)}</p>
+              <p>{artifact.data.summary}</p>
+              <p class="sub">What it reproduces</p>
+              <ol class="steps">
+                {artifact.data.reproduce.map((step) => <li>{step}</li>)}
+              </ol>
+              {ties.length > 0 && (
+                <p class="ties">Paper: {ties.map((slug, i) => (<><a href={paperHref(slug)}>{titleById.get(slug)}</a>{i < ties.length - 1 ? '; ' : ''}</>))}</p>
+              )}
+            </li>
+          );
+        })}
+        <li class="repo-item">
+          <ul class="status"><li class="st pre">Preprint, not peer-reviewed</li></ul>
+          <h3><a href={returnOrRevise.page}>{returnOrRevise.title}</a></h3>
+          <p>Code and artifacts are not released.</p>
+        </li>
+      </ul>
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
-  .publication-group {
+  .page-head .tlinks {
+    margin-top: 4px;
+  }
+
+  .status.key {
+    border-top: 1px solid var(--grid);
+    padding-top: 10px;
+    font-weight: 400;
+  }
+
+  .status.key .st {
+    font-weight: 500;
+  }
+
+  .list {
     display: grid;
-    gap: 1.5rem;
+    margin-top: 6px;
   }
 
-  /* Two wide columns: four papers read as a 2 × 2 set, not 3 + 1. */
-  .publication-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  .list > :global(.pub:first-child) {
+    border-top: 0;
   }
 
-  .publication-group__heading h2 {
-    margin: 0;
-    color: var(--color-text);
-    font: 500 var(--display-3) / 1.1 var(--font-display);
-    letter-spacing: -0.025em;
+  .intro {
+    margin-top: 12px;
+    max-width: 68ch;
+  }
+
+  .code-list {
+    list-style: none;
+    padding: 0;
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 40px;
+  }
+
+  @media (min-width: 1000px) {
+    .code-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .repo-item {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 18px 0 12px;
+    border-top: 1px solid var(--grid);
+    min-width: 0;
+    font-size: 15px;
+  }
+
+  .repo-item h3 a {
+    text-decoration: none;
+  }
+
+  .repo-item h3 a:hover {
+    text-decoration: underline;
+  }
+
+  .repo {
+    font-size: 13.5px;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  .sub {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .steps {
+    padding-left: 1.3em;
+    display: grid;
+    gap: 3px;
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+
+  .ties {
+    font-size: 14px;
   }
 </style>

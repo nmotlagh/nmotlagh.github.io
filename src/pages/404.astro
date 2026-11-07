@@ -1,79 +1,86 @@
 ---
-import { links } from '../data/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const base = import.meta.env.BASE_URL;
+const destinations = [
+  { label: 'Home', href: base, note: 'The two research questions and the live figure.' },
+  { label: 'Papers', href: `${base}publications/`, note: 'Every paper, with its status, PDF, code, and BibTeX.' },
+  { label: 'About', href: `${base}about/`, note: 'Background, how I work, timeline, and education.' },
+  { label: 'Resume (PDF)', href: `${base}resume.pdf`, note: 'Education, experience, publications, and skills.' },
+];
 ---
 
-<BaseLayout title="404" description="The page you’re looking for doesn’t exist." noindex>
-  <section class="section">
-    <div class="site-shell">
-      <div class="fig-panel error-page">
-        <p class="fig-label" aria-hidden="true">FIG.404</p>
-        <p class="error-page__code" aria-hidden="true">404</p>
-        <div class="error-page__body">
-          <p class="eyebrow"><span class="label__index">404</span><span>Not found</span></p>
-          <h1 class="error-page__title">That page wandered off.</h1>
-          <p class="error-page__copy">
-            Try heading back to the homepage or contact me if you think something’s broken.
-          </p>
-          <div class="error-page__actions">
-            <a class="button" href={import.meta.env.BASE_URL}>Return home</a>
-            <a class="button button--ghost" href={links.email}>Email me</a>
-          </div>
-        </div>
+<BaseLayout title="Page not found" description="There is no page at this address." noindex>
+  <div class="wall">
+    <section class="plate notfound" aria-labelledby="notfound-title">
+      <div class="page-head">
+        <p class="code">Error 404</p>
+        <h1 id="notfound-title">There is no page at this address.</h1>
+        <p class="lede">
+          The link may be mistyped, or the page may have moved when the site was reorganized. One of these
+          should have what you were after.
+        </p>
       </div>
-    </div>
-  </section>
+      <ul class="dest" role="list">
+        {
+          destinations.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+              <span class="muted">{item.note}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
-  .error-page {
+  .notfound {
     display: grid;
-    gap: clamp(1.5rem, 1rem + 3vw, 4rem);
-    align-items: end;
+    gap: 28px;
+    min-height: min(60vh, 560px);
+    align-content: start;
   }
 
-  @media (min-width: 900px) {
-    .error-page {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .code {
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+
+  .dest {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: var(--measure);
+    border-top: 1px solid var(--grid);
+  }
+
+  .dest li {
+    display: grid;
+    gap: 0 18px;
+    padding: 4px 0 10px;
+    border-bottom: 1px solid var(--grid);
+  }
+
+  .dest a {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 44px;
+    font-weight: 600;
+    font-size: 17px;
+  }
+
+  .dest .muted {
+    font-size: 15px;
+  }
+
+  @media (min-width: 720px) {
+    .dest li {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      align-items: center;
+      padding: 2px 0;
     }
-  }
-
-  /* The same dot screen as the footer phrase. */
-  .error-page__code {
-    margin: 0;
-    color: transparent;
-    background-image: radial-gradient(circle, var(--color-text-soft) 1.2px, transparent 1.7px);
-    background-size: 5px 5px;
-    -webkit-background-clip: text;
-    background-clip: text;
-    font: 600 clamp(7rem, 4rem + 14vw, 16rem) / 0.9 var(--font-mono);
-    letter-spacing: -0.06em;
-    user-select: none;
-  }
-
-  .error-page__body {
-    min-width: 0;
-  }
-
-  .error-page__title {
-    margin: 0;
-    color: var(--color-text);
-    font: 500 var(--display-1) / 1.02 var(--font-display);
-    letter-spacing: var(--tracking-display);
-  }
-
-  .error-page__copy {
-    max-width: 36rem;
-    margin: 1.1rem 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-lg);
-    line-height: 1.55;
-  }
-
-  .error-page__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 2rem;
   }
 </style>

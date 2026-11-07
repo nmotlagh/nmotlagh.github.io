@@ -1,0 +1,766 @@
+---
+// Live reject-option figure: the B-CDF rule from "Learning When to Say 'I Don't
+// Know'" (ISVC 2022), with ONE global threshold, on real CIFAR-100 predictions.
+// The default state (δ = .05, learned line) is rendered here at build time, so
+// the figure reads with JavaScript off; abstain/controller.ts makes it live and
+// imports the data only when the figure nears the viewport.
+import demo from '../../data/abstain-demo.json';
+import { binomHalfCdf, countAtMost, learnThreshold, looksLikeCoinFlip, splitAt } from '../../lib/abstain';
+import {
+  DEFAULT_DELTA,
+  DELTAS,
+  coinSvg,
+  coinText,
+  curveLabel,
+  curveOf,
+  curveSvg,
+  fmtDelta,
+  fracOf,
+  histOf,
+  histSvg,
+  nf,
+  stripHtml,
+  texts,
+  wallNote,
+  wallSvg,
+} from '../../lib/abstain-fig';
+
+interface Props {
+  /** Figure number shown as "Fig. N". */
+  figNo: number;
+  /** 'home': threshold histogram + δ + readouts + accuracy–coverage curve + nearest images.
+   *  'paper': everything in 'home' plus the 1,000-image wall and the coin-flip test. */
+  variant?: 'home' | 'paper';
+  /** Heading level for the figure title; panel titles sit one level below. */
+  headingLevel?: 2 | 3;
+}
+const { figNo, variant = 'home', headingLevel = 3 } = Astro.props as Props;
+const Title = `h${headingLevel}` as 'h2' | 'h3';
+const Sub = `h${headingLevel + 1}` as 'h3' | 'h4';
+const paper = variant === 'paper';
+
+const sprite = `${import.meta.env.BASE_URL}demo/cifar100-sample.webp`;
+const delta = DEFAULT_DELTA;
+const nVal = demo.val.right.length + demo.val.wrong.length;
+const nTest = demo.test.right.length + demo.test.wrong.length;
+const learned = learnThreshold(demo.val.right, demo.val.wrong, delta);
+const s = splitAt(demo.test.right, demo.test.wrong, learned);
+const tx = texts(s, demo.test.right.length, nVal, learned, learned, delta);
+const hist = histOf(demo.test.right, demo.test.wrong);
+const curve = curveOf(demo.test.right, demo.test.wrong);
+const k = countAtMost(demo.sample.score, learned);
+const nSample = demo.sample.score.length;
+const f = fracOf(learned);
+const deltaId = (d: number) => `af-d${String(d).slice(2)}`;
+const coinPass = looksLikeCoinFlip(s.declinedRight, s.declined, delta);
+const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
+---
+
+<figure
+  id="fig-threshold"
+  class:list={['af', `af--${variant}`]}
+  data-af-root
+  data-variant={variant}
+  data-delta={delta}
+  data-t={learned}
+  data-k={k}
+  data-sprite={sprite}
+  aria-labelledby="af-title"
+>
+  <svg class="af-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="af-ha" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="4" height="4" style="fill: var(--ans-tint)"></rect><rect width="1.6" height="4" style="fill: var(--ans)"></rect>
+      </pattern>
+      <pattern id="af-hd" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="4" height="4" style="fill: var(--dec-tint)"></rect><rect width="1.6" height="4" style="fill: var(--dec)"></rect>
+      </pattern>
+    </defs>
+  </svg>
+
+  <div class="fig-head">
+    <span class="fig-no">Fig. {figNo}</span>
+    <Title id="af-title">When should a classifier say “I don’t know”?</Title>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw ans"></i>answered</span>
+    <span><i class="sw dec"></i>declined</span>
+    <span><i class="sw ink"></i>solid: right</span>
+    <span><i class="sw hatch"></i>hatched: wrong</span>
+  </div>
+
+  <p class="af-instr">Drag the line, or focus its handle and use the arrow keys. Enter brings back the learned line.</p>
+  <noscript>
+    <p class="af-instr af-instr--static">A static view at δ = .05. Turn on JavaScript to move the line or change δ.</p>
+    <style is:inline>.af-instr:not(.af-instr--static){display:none}</style>
+  </noscript>
+
+  <div
+    class="af-hist"
+    data-af="hist"
+    role="img"
+    aria-label={`Histogram of the ${nf.format(nTest)} test images by the model’s confidence in its prediction, on a log-odds scale. Wrong predictions, hatched, gather at low confidence. Bars left of the line are declined, bars right of it answered; the counts are in the readouts below.`}
+  >
+    <Fragment set:html={histSvg(860, hist, learned, learned, s, 'w', 'v-w')} />
+    <Fragment set:html={histSvg(358, hist, learned, learned, s, 'n', 'v-n')} />
+  </div>
+  <div class="af-track" data-af="track" aria-hidden="true" style={`--f: ${f}`}>
+    <span class="af-fill dec"></span><span class="af-fill ans"></span>
+    <span class="af-thumbpos"><span class="af-thumb"></span></span>
+  </div>
+
+  <div class="af-controls">
+    <fieldset class="seg af-seg">
+      <legend>Significance δ</legend>
+      <div class="opts">
+        {DELTAS.map((d) => (
+          <>
+            <input type="radio" name="af-delta" id={deltaId(d)} value={d} checked={d === delta} disabled />
+            <label for={deltaId(d)}>{fmtDelta(d)}</label>
+          </>
+        ))}
+      </div>
+    </fieldset>
+    <div class="af-noteline">
+      <p class="af-note" data-af="note">{tx.note}</p>
+      <button class="btn af-reset" type="button" data-af="reset" hidden>Back to the learned line</button>
+    </div>
+  </div>
+  <p class="af-dhint">Higher δ makes the coin-flip test stricter, so the rule declines fewer images.</p>
+
+  <dl class="readout af-readout">
+    <div>
+      <dt>Answered</dt>
+      <dd><span class="big ans" data-out="cov">{tx.cov}</span><span class="den" data-out="covDen">{tx.covDen}</span></dd>
+    </div>
+    <div>
+      <dt>Accuracy on answered</dt>
+      <dd><span class="big" data-out="sel">{tx.sel}</span><span class="den" data-out="selDen">{tx.selDen}</span></dd>
+    </div>
+    <div>
+      <dt>Accuracy on declined</dt>
+      <dd><span class="big dec" data-out="rej">{tx.rej}</span><span class="den" data-out="rejDen">{tx.rejDen}</span></dd>
+    </div>
+    <div>
+      <dt>If it answered everything</dt>
+      <dd><span class="big" data-out="all">{tx.all}</span><span class="den" data-out="allDen">{tx.allDen}</span></dd>
+    </div>
+  </dl>
+  <p class="vh" data-af="live" aria-live="polite"></p>
+
+  <div class="af-lower">
+    <div class="af-panel">
+      <Sub class="af-sub">Accuracy against coverage</Sub>
+      <div class="af-curve" data-af="curve" role="img" aria-label={curveLabel(s, s, demo.test.right.length / nTest)}>
+        <Fragment set:html={curveSvg(360, curve, s, s, delta)} />
+      </div>
+      <p class="af-pcap">Each threshold is one point on the curve. Ring: the learned line. Dot: the line now.</p>
+    </div>
+    <div class="af-panel">
+      <Sub class="af-sub">Nearest the line</Sub>
+      <div class="af-strip" data-af="strip">
+        <Fragment set:html={stripHtml(sprite, demo.sample, demo.classes, k, true)} />
+      </div>
+      <p class="af-pcap">From {nf.format(nSample)} of the test images, 32 × 32 pixels each. Each label is the model’s answer.</p>
+    </div>
+  </div>
+
+  {
+    paper && (
+      <div class="af-extra">
+        <div class="af-panel">
+          <Sub class="af-sub">The same cut on {nf.format(nSample)} test images</Sub>
+          <div
+            class="af-wall"
+            data-af="wall"
+            role="img"
+            aria-label={`${nf.format(nSample)} test images in a grid of ${demo.sample.cols} columns, ordered by the model’s confidence, lowest first. The images before the cut are declined; a slash marks a wrong prediction.`}
+          >
+            <img src={sprite} alt="" width="1280" height="800" loading="lazy" decoding="async" />
+            <Fragment set:html={wallSvg(demo.sample, k)} />
+          </div>
+          <p class="af-pcap">
+            Lowest confidence first, left to right and top to bottom. The tinted images before the cut are declined. A
+            slash marks a wrong prediction, in the answered or the declined colour.
+          </p>
+          <p class="af-pnote" data-af="wall-text" set:html={wallNote(demo.sample, k)} />
+        </div>
+        <div class="af-panel">
+          <Sub class="af-sub">The coin-flip test on the declined images</Sub>
+          <div class="af-coin" data-af="coin" aria-hidden="true">
+            <Fragment set:html={coinSvg(420, s.declined, s.declinedRight)} />
+          </div>
+          <p class="af-pnote" data-af="coin-text" set:html={coinText(s.declined, s.declinedRight, coinCdf, delta, coinPass)} />
+        </div>
+      </div>
+    )
+  }
+
+  <figcaption>
+    <b>Fig. {figNo}.</b> A live demo of the rule from <i>Learning When to Say “I Don’t Know”</i> (ISVC 2022) on CIFAR-100.
+    Model: frozen DINOv2 ViT-S/14 with a linear probe, temperature-scaled (T = {demo.temperature}). The threshold is
+    learned on {nf.format(nVal)} held-out training images and scored on {nf.format(nTest)} test images: the rule keeps
+    declining the least confident predictions only while the declined set is no better than a coin flip at significance δ.
+    One global threshold for all 100 classes; the paper learns one per class. Bins are 0.25 log-odds wide; the last bin
+    also holds the few images above it.{paper ? ' The wall and the image strip use the same 1,000 test images.' : ''}
+    These are the demo’s numbers, not the paper’s.
+  </figcaption>
+</figure>
+
+<style>
+  .af {
+    container: af / inline-size;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .af-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .af-instr {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: -2px;
+  }
+
+  /* ---------------------------------------------------------- histogram */
+
+  .af-hist {
+    position: relative;
+    touch-action: pan-y;
+    cursor: ew-resize;
+    user-select: none;
+    -webkit-user-select: none;
+    margin-top: 2px;
+  }
+
+  .af :global(.af-svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .af-hist :global(.v-w) {
+    display: none;
+  }
+
+  @container af (min-width: 560px) {
+    .af-hist :global(.v-w) {
+      display: block;
+    }
+    .af-hist :global(.v-n) {
+      display: none;
+    }
+  }
+
+  .af :global(svg text) {
+    font-family: var(--sans);
+    font-size: 11px;
+    fill: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .af :global(.af-gl) {
+    stroke: var(--grid);
+    stroke-width: 1;
+  }
+
+  .af :global(.af-base),
+  .af :global(.af-tk) {
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+
+  .af :global(.af-dec) {
+    fill: var(--dec);
+  }
+
+  .af :global(.af-ans) {
+    fill: var(--ans);
+  }
+
+  .af :global(.af-tl) {
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+
+  .af :global(.af-ll) {
+    stroke: var(--ink);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  .af :global(.af-lm) {
+    fill: var(--ink);
+  }
+
+  .af :global(text.af-ld) {
+    fill: var(--dec-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .af :global(text.af-la) {
+    fill: var(--ans-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .af :global(text.af-lc) {
+    fill: var(--ink-2);
+    font-size: 12.5px;
+  }
+
+  /* ------------------------------------------------------------- slider */
+
+  .af-track {
+    position: relative;
+    height: 44px;
+    margin-top: -12px;
+    touch-action: pan-y;
+    cursor: ew-resize;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .af-track::before,
+  .af-fill {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 21px;
+    height: 2px;
+    background: var(--grid);
+  }
+
+  .af-fill {
+    transform-origin: left center;
+  }
+
+  .af-fill.dec {
+    background: var(--dec);
+    transform: scaleX(var(--f));
+  }
+
+  .af-fill.ans {
+    background: var(--ans);
+    transform-origin: right center;
+    transform: scaleX(calc(1 - var(--f)));
+  }
+
+  /* A track-wide box parked just left of the track and slid right by f: its
+     right edge is the thumb's centre, and it never overflows to the right. */
+  .af-thumbpos {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 100%;
+    transform: translateX(calc(var(--f) * 100%));
+    pointer-events: none;
+  }
+
+  .af-thumb {
+    position: absolute;
+    top: 8px;
+    right: -14px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    background: var(--plate);
+    border: 2px solid var(--ink);
+  }
+
+  .af-thumb::after {
+    content: '';
+    width: 2px;
+    height: 14px;
+    background: var(--ink);
+  }
+
+  .af-track:focus-visible {
+    outline: none;
+  }
+
+  .af-track:focus-visible .af-thumb {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  /* ----------------------------------------------------------- controls */
+
+  .af-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+  }
+
+  .af-seg input:disabled + label {
+    cursor: default;
+  }
+
+  .af-noteline {
+    flex: 1 1 260px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 44px;
+  }
+
+  .af-note {
+    flex: 1 1 220px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  .af-reset[hidden] {
+    display: none;
+  }
+
+  .af-dhint {
+    font-size: 13.5px;
+    color: var(--ink-2);
+    margin-top: -6px;
+  }
+
+  .af-readout dt {
+    font-weight: 500;
+  }
+
+  /* -------------------------------------------------------------- panels */
+
+  .af-lower,
+  .af-extra {
+    display: grid;
+    gap: 22px;
+    margin-top: 4px;
+  }
+
+  @container af (min-width: 700px) {
+    .af-lower {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 28px;
+    }
+  }
+
+  @container af (min-width: 960px) {
+    .af-extra {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 28px;
+    }
+  }
+
+  .af-panel {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    min-width: 0;
+    border-top: 1px solid var(--grid);
+    padding-top: 10px;
+  }
+
+  .af-sub {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .af-pcap,
+  .af-pnote {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .af-pnote {
+    font-size: 14px;
+  }
+
+  .af-pnote :global(b) {
+    font-weight: 600;
+  }
+
+  /* --------------------------------------------------------------- curve */
+
+  .af-curve {
+    touch-action: pan-y;
+    cursor: ew-resize;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .af :global(.af-cv) {
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+  }
+
+  .af :global(.af-gd) {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+
+  .af :global(.af-end) {
+    fill: var(--ink-3);
+  }
+
+  .af :global(.af-ring) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .af :global(.af-dot) {
+    fill: var(--ink);
+  }
+
+  .af :global(text.af-lbl) {
+    fill: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    paint-order: stroke;
+    stroke: var(--plate);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  .af :global(text.af-lbl.dim) {
+    fill: var(--ink-2);
+    font-weight: 400;
+  }
+
+  /* --------------------------------------------------------------- strip */
+
+  .af-strip {
+    container-type: inline-size;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .af :global(.af-side) {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .af :global(.af-side.dec) {
+    align-items: flex-end;
+  }
+
+  .af :global(.af-sl) {
+    font-size: 13px;
+  }
+
+  .af :global(.af-tiles) {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .af :global(.af-cutbar) {
+    flex: none;
+    width: 2px;
+    margin: 0 8px;
+    background: var(--ink);
+  }
+
+  .af :global(.af-tile) {
+    width: 64px;
+    flex: 0 1 64px;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .af :global(.af-tile[data-r='3']),
+  .af :global(.af-tile[data-r='4']),
+  .af :global(.af-tile[data-r='5']),
+  .af :global(.af-tile[data-r='6']) {
+    display: none;
+  }
+
+  @container (min-width: 440px) {
+    .af :global(.af-tile[data-r='3']) {
+      display: grid;
+    }
+  }
+
+  @container (min-width: 600px) {
+    .af :global(.af-tile[data-r='4']) {
+      display: grid;
+    }
+  }
+
+  @container (min-width: 860px) {
+    .af :global(.af-tile[data-r='5']),
+    .af :global(.af-tile[data-r='6']) {
+      display: grid;
+    }
+  }
+
+  .af :global(.af-img) {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-top: 4px solid var(--ans);
+    background: var(--grid-2);
+    margin-bottom: 2px;
+  }
+
+  .af :global(.af-tile.dec .af-img) {
+    border-top-color: var(--dec);
+  }
+
+  .af :global(.af-img img) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4000%;
+    max-width: none;
+    height: auto;
+    transform: translate(calc(var(--c) * -2.5%), calc(var(--r) * -4%));
+    image-rendering: pixelated;
+  }
+
+  .af :global(.af-nm) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .af :global(.af-nm .sw) {
+    width: 9px;
+    height: 9px;
+  }
+
+  .af :global(.af-nm > span),
+  .af :global(.af-tr) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .af :global(.af-tr) {
+    color: var(--ink-2);
+  }
+
+  .af :global(.af-none) {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  /* ---------------------------------------------------------------- wall */
+
+  .af-wall {
+    position: relative;
+    aspect-ratio: 40 / 25;
+    background: var(--grid-2);
+    overflow: hidden;
+  }
+
+  .af-wall img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    image-rendering: pixelated;
+  }
+
+  .af :global(.af-wall-ov) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .af :global(.af-wash) {
+    fill: var(--dec);
+    opacity: 0.42;
+  }
+
+  .af :global(.af-xu),
+  .af :global(.af-xd),
+  .af :global(.af-xa) {
+    fill: none;
+    stroke-linecap: square;
+  }
+
+  .af :global(.af-xu) {
+    stroke: var(--plate);
+    stroke-width: 3.5px;
+  }
+
+  .af :global(.af-xd) {
+    stroke: var(--dec);
+    stroke-width: 1.75px;
+  }
+
+  .af :global(.af-xa) {
+    stroke: var(--ans);
+    stroke-width: 1.75px;
+  }
+
+  .af :global(.af-cut-u),
+  .af :global(.af-cut-l) {
+    fill: none;
+    stroke-linejoin: miter;
+  }
+
+  .af :global(.af-cut-u) {
+    stroke: var(--plate);
+    stroke-width: 5px;
+  }
+
+  .af :global(.af-cut-l) {
+    stroke: var(--ink);
+    stroke-width: 2.5px;
+  }
+
+  /* ---------------------------------------------------------------- coin */
+
+  .af :global(.af-cin) {
+    fill: var(--dec-tint);
+    stroke: var(--dec);
+    stroke-width: 1;
+  }
+
+  .af :global(.af-cout) {
+    fill: none;
+    stroke: var(--ink-3);
+    stroke-width: 1;
+  }
+
+  figcaption {
+    margin-top: 2px;
+  }
+</style>
+
+<script>
+  import './abstain/controller';
+</script>

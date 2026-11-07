@@ -1,63 +1,35 @@
-<button class="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" data-theme-toggle>
-  <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="4" />
-      <line x1="12" y1="2" x2="12" y2="4" />
-      <line x1="12" y1="20" x2="12" y2="22" />
-      <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
-      <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
-      <line x1="2" y1="12" x2="4" y2="12" />
-      <line x1="20" y1="12" x2="22" y2="12" />
-      <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
-      <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
-    </svg>
-  </span>
-  <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
-  </span>
-  <span class="sr-only" aria-live="polite" data-theme-status>Light theme active</span>
-</button>
+---
+// Text toggle, no icon: says what it will switch to. The inline theme script in
+// BaseLayout sets data-theme before first paint and exposes window.__setTheme.
+// The header shows one from 560 px up; the footer shows one below that.
+interface Props {
+  place?: 'header' | 'footer';
+}
+const { place = 'header' } = Astro.props as Props;
+---
+
+<button class={`theme-toggle theme-toggle--${place}`} type="button" data-theme-toggle aria-label="Switch to dark theme">Dark</button>
+
 <script is:inline>
-  const storageKey = 'theme-preference';
-  const root = document.documentElement;
-
-  const setTheme = (theme) => {
-    if (typeof window.__setTheme === 'function') {
-      window.__setTheme(theme);
-    } else {
-      root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
-      try {
-        localStorage.setItem(storageKey, theme);
-      } catch (_) {
-        // Ignore storage failures.
-      }
-    }
-  };
-
-  const button = document.currentScript?.previousElementSibling;
-  const updatePressed = () => {
-    if (!button) return;
-    const isDark = root.dataset.theme === 'dark';
-    button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-    button.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-    const status = button.querySelector('[data-theme-status]');
-    if (status) {
-      status.textContent = isDark ? 'Dark theme active' : 'Light theme active';
-    }
-  };
-
-  if (button) {
-    updatePressed();
-    const observer = new MutationObserver(updatePressed);
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-
-    button.addEventListener('click', () => {
-      const current = root.dataset.theme === 'dark' ? 'dark' : 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
-      setTheme(next);
-      updatePressed();
+  (function () {
+    var root = document.documentElement;
+    var sync = function () {
+      var dark = root.dataset.theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
+        button.textContent = dark ? 'Light' : 'Dark';
+        button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      });
+    };
+    document.querySelectorAll('[data-theme-toggle]:not([data-bound])').forEach(function (button) {
+      button.dataset.bound = '';
+      button.addEventListener('click', function () {
+        var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        if (typeof window.__setTheme === 'function') window.__setTheme(next);
+        else root.dataset.theme = next;
+        sync();
+      });
     });
-  }
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    sync();
+  })();
 </script>

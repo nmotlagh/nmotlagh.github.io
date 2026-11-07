@@ -1,0 +1,20 @@
+{
+  "name": "Reject-option rule on modern backbones (2026 re-run)",
+  "repo": "https://github.com/nmotlagh/learning-idk/tree/modern-backbones/examples/modern-backbones",
+  "summary": "The reject-option method re-run in 2026 on CIFAR-100 with linear probes on 4 frozen backbones (DINOv2 ViT-S/14 and ViT-B/14, DINOv3 ViT-S/16, SigLIP 2 ViT-B/16), with a fast NumPy B-CDF matched to the reference code by 37 parity tests. Public code, not peer-reviewed; it also exports the data for this site's live figure.",
+  "stack": [
+    "Python",
+    "PyTorch",
+    "NumPy",
+    "timm"
+  ],
+  "reproduce": [
+    "Run the parity tests: the NumPy B-CDF must match the reference implementation's thresholds.",
+    "Generate backbone features, linear probes, and validation and test logits (needs a CUDA GPU).",
+    "Export the data behind the live figure on this site."
+  ],
+  "tiesTo": [
+    "learning-when-to-say-i-dont-know",
+    "naturally-constrained-reject-option-classification"
+  ]
+}

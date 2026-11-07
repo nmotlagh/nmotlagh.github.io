@@ -1,0 +1,213 @@
+---
+// Return or Revise? (preprint, not peer-reviewed), App. A.9 Table 14: how a
+// second LLM judge relabels each outcome of the primary judge. A setup toggle
+// (radio group, so arrow keys work) switches the panel; all three panels are
+// server-rendered and the switch is CSS, so it works without JavaScript.
+import { judgeAgreement, outcomes, returnOrRevise, setups, table14 } from '../../../data/paper-figures';
+
+interface Props {
+  figNo: number;
+  headingLevel?: 2 | 3;
+}
+const { figNo, headingLevel = 2 } = Astro.props as Props;
+const H = `h${headingLevel}` as 'h2' | 'h3';
+const uid = `rr-judge-${figNo}`;
+
+const int = new Intl.NumberFormat('en-US').format;
+const f1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format;
+
+const lower = (label: string) => label.toLowerCase();
+const panels = setups.map((s) => {
+  const rows = outcomes.map((o, i) => {
+    const cell = table14[s.id][o.id];
+    const moves = cell.to
+      .map((n, j) => ({ n, to: outcomes[j] }))
+      .filter((_, j) => j !== i)
+      .sort((a, b) => b.n - a.n);
+    // Two segments, in % of this row's total: kept, then everything relabelled.
+    const keptW = (cell.to[i] / cell.total) * 100;
+    const segs = [
+      { w: keptW, kept: true },
+      { w: 100 - keptW, kept: false },
+    ];
+    return { ...o, ...cell, moves, segs };
+  });
+  const harm = rows.find((r) => r.id === 'harm')!;
+  const unrec = rows.find((r) => r.id === 'unrecovered')!;
+  const live = `${s.spoken}: ${f1(harm.retained)}% of ${int(harm.total)} primary-judge harms stay harms under the second judge, against ${f1(unrec.retained)}% of ${int(unrec.total)} unrecovered cases.`;
+  return { ...s, rows, live };
+});
+---
+
+<figure class="judge" id={uid} aria-labelledby={`${uid}-title`} data-judge-figure>
+  <div class="fig-head">
+    <span class="fig-no">Fig. {figNo}</span>
+    <H id={`${uid}-title`}>Swap the judge: which outcomes hold?</H>
+  </div>
+
+  <p class="small muted">
+    The primary judge ({returnOrRevise.primaryJudge}) and a second judge ({returnOrRevise.secondJudge}) grade the same
+    {' '}{int(returnOrRevise.questions)} test questions per setup. Each bar is one outcome under the primary judge; the solid
+    part keeps the same outcome under the second judge.
+  </p>
+
+  <dl class="readout">
+    <div>
+      <dt>Per-answer agreement</dt>
+      <dd><span class="big">{judgeAgreement.perAnswer}</span><span class="den">drafts and revisions, κ = {judgeAgreement.perAnswerKappa}</span></dd>
+    </div>
+    <div>
+      <dt>Four-outcome agreement</dt>
+      <dd><span class="big">{judgeAgreement.fourOutcome}</span><span class="den">κ = {judgeAgreement.fourOutcomeKappa}</span></dd>
+    </div>
+    <div>
+      <dt>Harms that stay harms</dt>
+      <dd><span class="big">{judgeAgreement.harmRetained}</span><span class="den">the least stable outcome</span></dd>
+    </div>
+    <div>
+      <dt>Unrecovered that stay unrecovered</dt>
+      <dd><span class="big">{judgeAgreement.unrecoveredRetained}</span><span class="den">for comparison</span></dd>
+    </div>
+  </dl>
+
+  <fieldset class="seg">
+    <legend>Retrieval setup</legend>
+    <div class="opts">
+      {panels.map((p, i) => (
+        <>
+          <input type="radio" id={`${uid}-${p.id}`} name={`${uid}-setup`} value={p.id} checked={i === 0} data-live-text={p.live} />
+          <label for={`${uid}-${p.id}`}><span aria-hidden="true">{p.label}</span><span class="vh">{p.spoken}</span></label>
+        </>
+      ))}
+    </div>
+  </fieldset>
+
+  {panels.map((p) => (
+    <div class="panel" data-setup={p.id}>
+      <ul class="rows">
+        {p.rows.map((r) => (
+          <li class:list={['row-o', r.id === 'harm' && 'is-harm']}>
+            <p class="r-h">
+              <b>{r.label}</b> <span class="muted">({r.gloss}), n = {int(r.total)}</span>
+              <span class="r-v">{f1(r.retained)}% kept</span>
+            </p>
+            <span class="bar" aria-hidden="true">
+              {r.segs.map((s) => s.w > 0 && <span class:list={['seg-b', s.kept ? 'kept' : 'moved']} style={`width:${s.w.toFixed(3)}%`}></span>)}
+            </span>
+            <p class="moves">
+              {r.moves.map((m, k) => (
+                <span>→ {lower(m.to.label)} {int(m.n)}{k < r.moves.length - 1 ? ' · ' : ''}</span>
+              ))}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+  <p class="vh" aria-live="polite" data-live>{panels[0].live}</p>
+
+  <div class="legend">
+    <span><span class="sw ink"></span>same outcome under the second judge</span>
+    <span><span class="sw hatch"></span>relabelled</span>
+  </div>
+
+  <figcaption>
+    <b>Fig. {figNo}.</b> App. A.9, Table 14 of the preprint (§5.5). Counts are questions. In the paper’s words: “most
+    escaping harms become unrecovered, meaning the second judge disputes that the draft was ever correct.”
+    {' '}{judgeAgreement.stricter}.
+  </figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-judge-figure]').forEach((fig) => {
+    const out = fig.querySelector<HTMLElement>('[data-live]');
+    fig.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => {
+      input.addEventListener('change', () => {
+        if (input.checked && out) out.textContent = input.dataset.liveText ?? '';
+      });
+    });
+  });
+</script>
+
+<style>
+  .judge {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .judge .readout .big {
+    font-size: 21px;
+    white-space: nowrap;
+  }
+
+  .panel {
+    display: none;
+  }
+
+  .panel[data-setup='dpr'] {
+    display: block;
+  }
+
+  .judge:has(input[value='bm25']:checked) .panel[data-setup='dpr'],
+  .judge:has(input[value='monot5']:checked) .panel[data-setup='dpr'] {
+    display: none;
+  }
+
+  .judge:has(input[value='bm25']:checked) .panel[data-setup='bm25'],
+  .judge:has(input[value='monot5']:checked) .panel[data-setup='monot5'] {
+    display: block;
+  }
+
+  .rows {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+
+  .r-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .r-v {
+    margin-left: auto;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  .is-harm .r-v {
+    font-size: 19px;
+  }
+
+  .bar {
+    display: flex;
+    height: 16px;
+    background: var(--grid-2);
+  }
+
+  .is-harm .bar {
+    height: 22px;
+  }
+
+  .seg-b.kept {
+    background: var(--ink);
+  }
+
+  .seg-b.moved {
+    background: repeating-linear-gradient(-45deg, var(--ink) 0 1.5px, transparent 1.5px 4px);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .moves {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+</style>

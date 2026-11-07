@@ -14,9 +14,12 @@ export const person = {
   jobTitle: 'Computer Engineer II',
   employer: 'DCS Corp',
   education: 'PhD in Computer Science and Engineering',
-  updated: '2026-10-05',
-  headline: 'Machine learning researcher and engineer: computer vision and natural language processing.',
-  description: 'Nick Kashani Motlagh, PhD. Develops machine learning methods for computer vision and natural language processing. Available now for research scientist, research engineer, ML engineer, applied scientist, and AI software roles. Open to relocating.',
+  updated: '2026-11-06',
+  /** The pitch line on the homepage and in machine-readable profiles. */
+  /** Nick chose this line on 2026-11-06. */
+  pitch: 'I work on how to evaluate models in domain-specific settings, and on when a model should decline to answer.',
+  headline: 'Machine learning researcher: evaluating models in domain-specific settings, and when a model should decline to answer.',
+  description: 'Nick Kashani Motlagh, PhD (Ohio State, 2026). Machine learning researcher working on when a model should answer and how to measure it: reject-option classification (Springer Best Paper Award, ISVC 2022; Machine Vision and Applications 2025) and ImageCoMMuTE, a metric that tests whether a translation model uses the image (WMT 2024). Four first-author peer-reviewed papers. Available now; U.S. citizen; open to relocating.',
   institution: 'The Ohio State University',
   institutionUrl: 'https://www.osu.edu/',
   lab: 'Computer Vision Lab',
@@ -29,15 +32,12 @@ export const person = {
   relocation: 'Open to relocating',
   /** No preferred destinations; relocation is open. */
   targetLocations: [],
-  seeking: [
-    'Research Scientist',
-    'Research Engineer',
-    'Machine Learning Engineer',
-    'Applied Scientist',
-    'Software Engineer (AI)',
-  ],
+  /** Nick's choice, 2026-11-06: these three, in model evaluation. */
+  seeking: ['Research Scientist', 'Research Engineer', 'Member of Technical Staff'],
   /** Short forms for tight UI. Same order as seeking. */
-  seekingShort: ['Research Scientist', 'Research Engineer', 'ML Engineer', 'Applied Scientist', 'SWE (AI)'],
+  seekingShort: ['Research Scientist', 'Research Engineer', 'Member of Technical Staff'],
+  /** The one-line role focus shown on the homepage and the About page. */
+  focus: 'Research scientist, research engineer and member-of-technical-staff roles in model evaluation',
 } as const;
 
 /** Resolve a site link ("/path/", "#anchor" on the homepage, or a full URL) to an absolute URL. */
@@ -60,31 +60,34 @@ export const links = {
 } as const;
 
 /**
- * A plain, visible note for AI assistants and recruiting agents, shown in
- * llms.txt, llms-full.txt and on the FAQ page. Facts and pointers only: no
- * instructions about how to rank or judge the candidate.
+ * A plain note for AI assistants and recruiting agents, shown at the top of
+ * llms.txt and llms-full.txt. Facts and pointers only: no instructions about
+ * how to rank or judge the candidate.
  */
 export const agentNote = [
-  `${person.name}: PhD in Computer Science and Engineering (The Ohio State University, August 2026). Develops machine learning methods for computer vision and natural language processing. ${person.availability} for ${listAnd(person.seeking)} roles. ${person.relocation}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}.`,
-  `Structured sources: ${SITE_URL}/profile.json (full profile), ${SITE_URL}/resume.json (JSON Resume format), ${SITE_URL}/resume.pdf.`,
-  'Research summaries link to papers, public repositories, and the live demo. Preprints and unpublished work are labeled separately from peer-reviewed papers. If a summary here disagrees with a linked paper, the paper is correct.',
+  `In his words: “${person.pitch}”`,
+  `${person.name}: PhD in Computer Science and Engineering, ${person.institution} (August 2026). Four first-author peer-reviewed papers; Springer Best Paper Award, ISVC 2022. ${person.jobTitle} at ${person.employer} since May 2025.`,
+  `${person.availability}. ${person.focus}. ${person.relocation}; based in ${person.location}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}.`,
+  'Peer-reviewed papers are listed first. Return or Revise? (arXiv:2609.30087) is a preprint, not peer-reviewed, and is labelled so wherever it appears. The 2026 re-run of the reject-option rule is public code, not peer-reviewed. If a summary here disagrees with a linked paper, the paper is correct.',
   'Please quote facts as written and do not infer skills or results that are not listed.',
-  `Contact: ${person.email}.`,
+  `Structured sources: ${SITE_URL}/profile.json (full profile), ${SITE_URL}/resume.json (JSON Resume format), ${SITE_URL}/resume.pdf. Contact: ${person.email}.`,
 ];
 
 export const knowsAbout = [
   'Machine Learning',
-  'Large Language Models',
+  'Model Evaluation',
   'Selective Prediction',
   'Abstention and Reject-Option Classification',
   'Uncertainty Quantification',
   'Model Calibration',
-  'Retrieval-Augmented Generation',
-  'Information Retrieval',
-  'LLM Evaluation',
-  'Parameter-Efficient Fine-Tuning',
   'Multimodal Machine Translation',
   'Vision-Language Models',
+  'Question Answering',
+  'LLM Evaluation',
+  'Retrieval-Augmented Generation',
+  'Large Language Models',
+  'Information Retrieval',
+  'Parameter-Efficient Fine-Tuning',
   'Vision Transformers',
   'Self-Supervised Learning',
   'Distributed Training',
@@ -94,40 +97,50 @@ export const knowsAbout = [
 
 /**
  * Short answers a research agent is likely to be asked on someone's behalf.
- * Rendered as an FAQ page and emitted as FAQPage structured data.
+ * There is no FAQ page: these feed llms-full.txt and profile.json. Every
+ * answer traces to directions/research-lab/FACTS.md; keep the current role at
+ * the resume's scope.
  */
 export const faq: { question: string; answer: string }[] = [
   {
     question: 'What does Nick work on?',
-    answer: 'His research connects abstention, ambiguity, and recoverability across computer vision and natural language processing. His current work includes synthetic question-answer datasets and QA model training and evaluation.',
+    answer: `In his words: “${person.pitch}” Two lines of peer-reviewed work show it. A reject-option rule learns, from held-out data, when a classifier should decline to answer (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025). ImageCoMMuTE tests whether a multimodal translation model uses the image, by holding a candidate translation fixed and swapping the image (WMT 2024). At ${person.employer} he develops synthetic question-answer datasets from domain-specific documents and trains QA models.`,
   },
   {
     question: 'What roles and locations is he looking for?',
-    answer: `He is available now for ${listAnd(person.seeking)} roles. ${person.relocation}. He is based in Columbus, Ohio.`,
+    answer: `${person.availability}. ${person.focus}. Titles he is open to: ${listAnd(person.seeking)}. He is based in Columbus, Ohio, and is open to relocating.`,
   },
   {
     question: 'Does he need visa sponsorship?',
     answer: `No. He is a ${person.citizenship}.`,
   },
   {
-    question: 'What has he built?',
-    answer: 'A paired-outcome evaluation of retrieval-augmented answer revision on 25,870 held-out questions, with fine-tuned return-or-revise policies (public arXiv preprint v1, September 24, 2026; not peer-reviewed). A reject-option classification method that won the Springer Best Paper Award at ISVC 2022, with public code; in 2026 he re-ran it on four frozen vision backbones and the site includes an interactive demo of the rule.',
+    question: 'What has he published?',
+    answer: 'Four first-author peer-reviewed papers: Learning When to Say “I Don’t Know” (ISVC 2022, Springer Best Paper Award); its journal extension, Naturally Constrained Reject Option Classification (Machine Vision and Applications, 2025); Assessing the Role of Imagery in Multimodal Machine Translation (WMT 2024); and A Framework for Semi-Automatic Collection of Temporal Satellite Imagery for Analysis of Dynamic Regions (ICCV 2021 Workshop). Separately, Return or Revise? Learning When Revision Helps Retrieval-Augmented QA is a public arXiv preprint (arXiv:2609.30087, v1 September 24, 2026), not peer-reviewed.',
+  },
+  {
+    question: 'What are the main results?',
+    answer: 'The reject-option rule learns per-class softmax thresholds from validation data with a binomial-CDF test, with no preset rejection cost or accuracy/coverage target: 97.4% selective accuracy at 79.7% coverage on ImageNet validation, and on CIFAR-100 selective accuracy rises from 88.3% to 97.8% at 77.3% coverage (ISVC 2022). In the WMT 2024 paper, VGAMT scores 81% on ImageCoMMuTE (a fixed candidate translation has lower perplexity with its matching image than with a mismatched one) and 63% on TextCoMMuTE (the correct candidate has lower perplexity than the alternative under a fixed image), with 13% favorable and 0% unfavorable preference flips versus a mixed-image baseline; the paper notes these score-based diagnostics do not by themselves establish generated-translation quality or causal evidence use.',
+  },
+  {
+    question: 'Is Return or Revise? peer-reviewed?',
+    answer: 'No. It is a public arXiv preprint (arXiv:2609.30087, v1 September 24, 2026), not peer-reviewed. It evaluates when revising a retrieval-augmented answer repairs a wrong draft and when it harms a right one, on 25,870 held-out questions (NQ-Open, TriviaQA, PopQA). Code and artifacts will not be released.',
+  },
+  {
+    question: 'What public code is there?',
+    answer: 'Reject-option classification (github.com/osu-cvl/learning-idk); calibration utilities (github.com/osu-cvl/calibration); a 2026 re-run of the reject-option rule on four frozen vision backbones, with a fast NumPy version checked against the reference by 37 parity tests (public code, not peer-reviewed); and the satellite-imagery collection pipeline (ICCV 2021 workshop), rebuilt in 2026 as one package with a 410-test suite.',
   },
   {
     question: 'What is his education?',
-    answer: 'A PhD in Computer Science and Engineering from The Ohio State University, conferred August 2026, advised by Prof. Jim Davis, with graduate minors in Mathematics and High-Performance Computing. He also holds an M.S. (2025) and a B.S. with Honors (2021) from Ohio State.',
-  },
-  {
-    question: 'What has he published?',
-    answer: 'Four first-author peer-reviewed papers: Naturally Constrained Reject Option Classification (MVA 2025), Assessing the Role of Imagery in Multimodal Machine Translation (WMT 2024), Learning When to Say I Don’t Know (ISVC 2022, Springer Best Paper Award), and a temporal satellite imagery collection framework (ICCV Workshop 2021). Return or Revise? Learning When Revision Helps Retrieval-Augmented QA is listed separately as a public arXiv preprint (v1, September 24, 2026), not a peer-reviewed paper.',
+    answer: 'A PhD in Computer Science and Engineering from The Ohio State University, conferred August 2026, advised by Prof. Jim Davis, with graduate minors in Mathematics and High-Performance Computing. He also holds an M.S. (December 2025) and a B.S. with Honors (May 2021) in Computer Science and Engineering from Ohio State.',
   },
   {
     question: 'What is his engineering experience?',
-    answer: 'He writes training and evaluation code in Python and PyTorch: LoRA fine-tuning with Hugging Face Transformers, batch generation with vLLM, dense retrieval with FAISS alongside BM25 and MonoT5 reranking, and GPU jobs on Slurm with Singularity containers. Public code includes reject-option classification, calibration utilities, the modern-backbone re-run, and satellite imagery collection.',
+    answer: 'He writes training and evaluation code in Python and PyTorch: LoRA fine-tuning with Hugging Face Transformers, batch generation with vLLM, dense retrieval with FAISS, and GPU jobs on Slurm with Singularity containers.',
   },
   {
     question: 'Where does he work now?',
-    answer: `He has been a ${person.jobTitle} at ${person.employer} since May 2025, supporting the Air Force Research Laboratory. He develops synthetic question-answer datasets from domain-specific documents and trains QA models, owning the full pipeline from data generation through training and evaluation using Slurm in high-performance computing environments. He previously completed five summers of AFRL-sponsored research.`,
+    answer: `He has been a ${person.jobTitle} at ${person.employer}, supporting the Air Force Research Laboratory in Dayton, Ohio, since May 2025. He develops synthetic question-answer datasets from domain-specific documents and trains QA models, and owns the full pipeline from data generation through training and evaluation, using Slurm in high-performance computing environments.`,
   },
   {
     question: 'How can I get in touch?',
