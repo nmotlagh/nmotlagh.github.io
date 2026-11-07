@@ -238,6 +238,7 @@ const live = {
 
   .more {
     display: block;
+    min-width: 0;
   }
 
   .more > * + * {
@@ -518,7 +519,7 @@ const live = {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .img,
+    .img svg,
     .ppl-bar {
       transition-duration: 0ms;
     }

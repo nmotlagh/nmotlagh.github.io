@@ -744,6 +744,25 @@ figcaption strong,
   }
 }
 
+/* Title links (paper and repository names in h3s) get a 44 px hit area on
+ * touch screens without changing the layout. */
+@media (pointer: coarse) {
+  h3 > a,
+  h2 > a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+}
+
+/* Short text links still get a 44 px wide target. */
+.plinks a,
+.tlinks a,
+.site-footer a,
+.theme-toggle--footer {
+  min-width: 44px;
+}
+
 /* ------------------------------------------------------ buttons */
 
 .btn {
