@@ -86,6 +86,17 @@
   }
 }
 
+/* Arial (or a metric-compatible clone) scaled to Inter's metrics, so text barely
+ * moves if Inter arrives after first paint. Values as used by next/font for Inter. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica');
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+
 /* ------------------------------------------------------------------ base */
 
 *,

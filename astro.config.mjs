@@ -20,10 +20,10 @@ export default defineConfig({
       // Italic is rare here; the browser slants the upright face instead of fetching 51 KB more.
       styles: ['normal'],
       subsets: ['latin', 'greek'],
-      fallbacks: ['system-ui', 'sans-serif'],
-      // The generated fallback for Inter is mis-sized, so a late swap would move text. With
-      // 'optional' a first visit on a slow link keeps the fallback instead of swapping.
-      display: 'optional',
+      // Astro's generated fallback for Inter comes out mis-sized (size-adjust 134%), so it is
+      // off; 'Inter Fallback' in src/styles/lab.css is Arial with Inter's metrics instead.
+      fallbacks: ['Inter Fallback', 'system-ui', 'sans-serif'],
+      optimizedFallbacks: false,
     },
     {
       provider: fontProviders.google(),
