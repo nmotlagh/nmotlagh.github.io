@@ -12,6 +12,8 @@ const { figNo, headingLevel = 3 } = Astro.props as Props;
 const H = `h${headingLevel}` as 'h2' | 'h3';
 const uid = `imagery-fig-${figNo}`;
 const onPaperPage = Astro.url.pathname.replace(/\/?$/, '/') === imagery.page;
+// On the homepage the extra scores sit behind one disclosure; the paper page shows all.
+const More = onPaperPage ? 'div' : 'details';
 
 const pct = (value: number) =>
   new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 }).format(value / 100);
@@ -20,12 +22,12 @@ const scores = [
   {
     name: 'ImageCoMMuTE (IC)',
     value: imagery.ic,
-    gloss: 'Same candidate translation, two images: how often the model finds it less surprising (lower perplexity) with the image it describes.',
+    gloss: 'Same translation, two images: how often the model finds it more likely next to the image it describes.',
   },
   {
     name: 'TextCoMMuTE (TC)',
     value: imagery.tc,
-    gloss: 'Same image, two candidate translations: how often the correct one is less surprising than the alternative.',
+    gloss: 'Same image, two translations: how often the model finds the correct one more likely.',
   },
 ];
 const flips = [
@@ -52,9 +54,17 @@ const live = {
     <H id={`${uid}-title`}>Does a translation model use the image?</H>
   </div>
 
+  <p class="take">
+    <span class="big">{pct(imagery.ic)}</span>
+    <span class="take-t">
+      of the time, the best of {imagery.families} model families finds a fixed translation more likely next to the image it
+      describes than next to the wrong one. A model that ignored images would score 50%.
+    </span>
+  </p>
+
   <p class="q">
-    ImageCoMMuTE holds a candidate translation fixed and swaps the image. If the model uses the image, the same
-    translation should be less surprising next to the image it describes.
+    ImageCoMMuTE holds the translation fixed and swaps only the image, so any change in the model’s score comes from the
+    image.
   </p>
 
   <div class="probe">
@@ -99,7 +109,7 @@ const live = {
       </div>
       <span class="arrow" aria-hidden="true"></span>
       <div class="step out">
-        <span class="step-h">Model’s perplexity</span>
+        <span class="step-h">Model’s surprise at the translation</span>
         <span class="ppl" aria-hidden="true"><span class="ppl-bar"></span></span>
         <span class="ppl-t"><span class="when-match">lower</span><span class="when-mis">higher</span></span>
       </div>
@@ -110,7 +120,23 @@ const live = {
   <div class="bars">
     <p class="grp-h">VGAMT, the highest-scoring of the {imagery.families} model families, on the original CoMMuTE set. Dashed line: 50%, a coin flip.</p>
     <ul class="bar-list">
-      {scores.map((s) => (
+      {scores.slice(0, 1).map((s) => (
+        <li class="bar">
+          <span class="lab">{s.name}</span>
+          <span class="trk" aria-hidden="true"><span class="val" style={`--v:${s.value}%`}></span><span class="chance"></span></span>
+          <span class="num">{pct(s.value)}</span>
+          <span class="gloss">{s.gloss}</span>
+        </li>
+      ))}
+    </ul>
+    <div class="axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+  </div>
+
+  <More class="more" data-imagery-more>
+  {!onPaperPage && <summary>More scores: the text test, preference flips and all six models</summary>}
+  <div class="bars">
+    <ul class="bar-list">
+      {scores.slice(1).map((s) => (
         <li class="bar">
           <span class="lab">{s.name}</span>
           <span class="trk" aria-hidden="true"><span class="val" style={`--v:${s.value}%`}></span><span class="chance"></span></span>
@@ -134,8 +160,7 @@ const live = {
     <div class="axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span></div>
   </div>
 
-  <details class="all-models">
-    <summary>Show all six models</summary>
+  <div class="all-models">
     <div class="table-wrap" tabindex="0" role="region" aria-label="IC, TC and flip rates for every model">
       <table class="data-table">
         <caption>Tables 1–2 of the paper, original CoMMuTE set.</caption>
@@ -155,7 +180,13 @@ const live = {
         </tbody>
       </table>
     </div>
-  </details>
+  </div>
+  <p class="tech">
+    Scores use perplexity: how surprised the model is by a translation. A text-only model scores 50% on the text test
+    (TC) by definition. Preference flips can reach at most 50%, because the set is split evenly between the two
+    meanings.
+  </p>
+  </More>
 
   <ul class="status">
     <li class="st">Peer-reviewed, WMT 2024</li>
@@ -163,12 +194,10 @@ const live = {
   </ul>
 
   <figcaption>
-    <b>Fig. {figNo}.</b> Top: the probe, illustrated with the example from Fig. 1 of the paper; the shapes stand in for
-    the photos, and the bar is not data. Bottom: values as reported in
-    <a href={imagery.tables}>Tables 1–2 of the WMT 2024 paper</a>; “Show all six models” lists the rest. A text-only model
-    scores 50% on TC by definition. Flip rates can reach at most 50%, because the set is split evenly between the two
-    meanings. Each score is over {imagery.comparisons} comparisons from the {imagery.tuples} CoMMuTE tuples. Caveat
-    from the paper: {imagery.caveat.charAt(0).toLowerCase() + imagery.caveat.slice(1)}
+    <b>Fig. {figNo}.</b> Top: the probe, drawn with the paper’s own example; the shapes stand in for the photos, and the
+    bar is not data. Scores as reported in <a href={imagery.tables}>Tables 1–2 of the WMT 2024 paper</a>, each over
+    {' '}{imagery.comparisons} comparisons from {imagery.tuples} CoMMuTE examples. In the paper’s words, these
+    score-based diagnostics do not by themselves establish generated-translation quality or causal evidence use.
   </figcaption>
 </figure>
 
@@ -190,7 +219,43 @@ const live = {
     color: var(--ink-2);
   }
 
-  .all-models summary {
+  .take {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    align-items: baseline;
+  }
+
+  .take .big {
+    font-size: 36px;
+  }
+
+  .take-t {
+    font-size: 15.5px;
+  }
+
+  @media (max-width: 480px) {
+    .take {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .more {
+    display: grid;
+    gap: 14px;
+  }
+
+  details.more {
+    display: block;
+    border-top: 1px solid var(--grid);
+    padding-top: 4px;
+  }
+
+  details.more[open] > :not(summary) {
+    margin-top: 14px;
+  }
+
+  .more > summary {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -202,12 +267,12 @@ const live = {
     text-underline-offset: 3px;
   }
 
-  .all-models summary::-webkit-details-marker {
+  .more > summary::-webkit-details-marker {
     display: none;
   }
 
   /* A visible disclosure triangle (the native marker is hidden by display:inline-flex). */
-  .all-models summary::before {
+  .more > summary::before {
     content: '';
     width: 0;
     height: 0;
@@ -217,14 +282,20 @@ const live = {
     transition: transform 120ms;
   }
 
-  .all-models[open] summary::before {
+  details.more[open] > summary::before {
     transform: rotate(90deg);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .all-models summary::before {
+    .more > summary::before {
       transition: none;
     }
+  }
+
+  .tech {
+    font-size: 14px;
+    color: var(--ink-2);
+    max-width: 80ch;
   }
 
   .all-models .data-table {

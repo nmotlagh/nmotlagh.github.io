@@ -6,7 +6,7 @@ import { getCollection, getEntry } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { links, person } from '../data/site';
 import { currentRole, rules, stack } from '../data/home';
-import { imagery, rejectOption, returnOrRevise } from '../data/paper-figures';
+import { humanAudit, imagery, rejectOption, returnOrRevise } from '../data/paper-figures';
 import { PERSON_ID, WEBSITE_ID, artifactNode, graph, personNode, publicationNode, websiteNode } from '../utils/schema';
 
 const base = import.meta.env.BASE_URL;
@@ -37,10 +37,10 @@ const shortTitle: Record<string, string> = {
   'framework-for-semi-automatic-collection': 'Semi-Automatic Collection of Temporal Satellite Imagery',
 };
 const venueLine: Record<string, string> = {
-  'learning-when-to-say-i-dont-know': 'ISVC 2022 · Springer Best Paper Award',
-  'naturally-constrained-reject-option-classification': 'Machine Vision and Applications, 2025 · journal',
-  'assessing-imagery-in-multimodal-mt': 'WMT 2024',
-  'framework-for-semi-automatic-collection': 'ICCV 2021 Workshop',
+  'learning-when-to-say-i-dont-know': 'ISVC 2022 conference · first author · Springer Best Paper Award',
+  'naturally-constrained-reject-option-classification': 'Machine Vision and Applications 2025 · journal extension of the ISVC paper · first author',
+  'assessing-imagery-in-multimodal-mt': 'WMT 2024 conference · first author',
+  'framework-for-semi-automatic-collection': 'ICCV 2021 Workshop · first author',
 };
 
 const isvc = byId.get('learning-when-to-say-i-dont-know');
@@ -78,13 +78,17 @@ const structuredData = graph([
         <h1 id="name">{person.name}</h1>
         <p class="intro__pitch">{person.pitch}</p>
         <ul class="intro__proof">
-          <li>PhD, Ohio State, 2026</li>
-          <li>Four first-author peer-reviewed papers</li>
+          <li>PhD, Ohio State, conferred August 2026</li>
+          <li>Four first-author peer-reviewed papers: two conference, one journal, one workshop</li>
           <li>Springer Best Paper Award, ISVC 2022</li>
         </ul>
+        <p class="intro__now">
+          <b>Now:</b> {currentRole.title} at {currentRole.org}, supporting the Air Force Research Laboratory. I develop
+          synthetic question-answer datasets from domain-specific documents and train QA models, owning the full pipeline
+          from data generation through training and evaluation.
+        </p>
         <p class="intro__status">
-          <b>Available now.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to
-          relocating. Now a {currentRole.title} at {currentRole.org}.
+          <b>Available now.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to relocating.
         </p>
         <p class="intro__focus">
           Looking for {person.focus.charAt(0).toLowerCase() + person.focus.slice(1)}.
@@ -117,8 +121,9 @@ const structuredData = graph([
       <div class="lead__head">
         <h2 id="reject-title">Deciding when a classifier should decline to answer</h2>
         <p class="muted">
-          A classifier that must always answer has no way to say it is unsure. My ISVC 2022 paper gives it
-          a rule for when to say “I don’t know”, without a hand-set rejection cost or coverage target.
+          A model that must always answer has no way to say it is unsure. My ISVC 2022 paper gives a classifier a rule
+          for when to say “I don’t know”: keep setting aside its least confident answers only while the ones set aside
+          are no better than a coin flip. It needs no rejection cost or coverage target, only one setting, a significance level.
         </p>
       </div>
 
@@ -129,37 +134,34 @@ const structuredData = graph([
 
         <aside class="lead__side" aria-label="The papers behind Fig. 1">
           <div class="key">
-            <p class="key__label">In the paper, at δ = .05</p>
+            <p class="key__label">In the paper</p>
             <div class="key__pair">
               <div>
                 <span class="big">{pct(rejectOption.imagenet.selective)}</span>
                 <p class="small">
-                  selective accuracy at {pct(rejectOption.imagenet.coverage)} coverage on the ImageNet validation set
-                  ({rejectOption.imagenet.model}), against {pct(rejectOption.imagenet.base)} answering everything.
+                  right on the {pct(rejectOption.imagenet.coverage)} of ImageNet validation images it answers, against
+                  {' '}{pct(rejectOption.imagenet.base)} answering all.
                 </p>
               </div>
               <div>
                 <span class="big">{pct(rejectOption.cinic10.selective)}</span>
                 <p class="small">
-                  at {pct(rejectOption.cinic10.coverage)} coverage on CINIC-10’s held-out test set, with thresholds learned on its
-                  {' '}{rejectOption.cinic10.val.toLocaleString('en-US')}-image validation set, against
-                  {' '}{pct(rejectOption.cinic10.base)} answering everything.
+                  right on the {pct(rejectOption.cinic10.coverage)} of CINIC-10’s held-out test images it answers, with the
+                  rule set on separate validation images; {pct(rejectOption.cinic10.base)} answering all.
                 </p>
               </div>
             </div>
             <p class="muted small">
-              On CIFAR-100 (the paper’s NAT CNN, test set), selective accuracy rises from {pct(rejectOption.cifar100.base)} to
-              {' '}{pct(rejectOption.cifar100.selective)} at {pct(rejectOption.cifar100.coverage)} coverage. The rule learns a
-              confidence threshold per class and keeps declining the least confident predictions only while a binomial
-              test at significance δ finds the declined set no better than a coin flip. Fig. 1 re-runs the rule in 2026
-              with one global threshold on a newer frozen backbone; its numbers are the figure’s, not the paper’s.
+              Both at δ = .05. Fig. 1 re-runs the rule in 2026 on a newer model with one threshold for all classes (the paper
+              learns one per class); its numbers are the figure’s, not the paper’s.
             </p>
           </div>
 
           {isvc && (
             <article class="entry">
               <h3><a href={paperHref(isvc.id)}>{isvc.data.title}</a></h3>
-              <p class="entry__by">N. Kashani Motlagh, J. Davis, T. Anderson, J. Gwinnup. ISVC 2022.</p>
+              <p class="entry__by"><b>N. Kashani Motlagh</b> (first author), J. Davis, T. Anderson, J. Gwinnup. ISVC 2022.</p>
+              <p class="small"><b>My part:</b> I developed the method.</p>
               <ul class="status">
                 <li class="st">Peer-reviewed</li>
                 <li class="st plain">Springer Best Paper Award</li>
@@ -176,10 +178,11 @@ const structuredData = graph([
           {mva && (
             <article class="entry">
               <h3><a href={paperHref(mva.id)}>{mva.data.title}</a></h3>
-              <p class="entry__by">Journal extension. Machine Vision and Applications, 2025. Same authors.</p>
+              <p class="entry__by">Journal extension of the ISVC paper. Machine Vision and Applications, 2025. Same authors, first author.</p>
               <p class="small">
-                Tested from 2 to 1,000 classes, on image and text benchmarks and twelve synthetic variants, with
-                selective accuracy, reject accuracy and coverage each reported.
+                Tests the rule from 2 to 1,000 classes, on image and text benchmarks and twelve synthetic variants, and reports
+                accuracy on answered inputs, accuracy on declined inputs and coverage separately. <b>My part:</b> I built
+                the end-to-end training procedure.
               </p>
               <ul class="status">
                 <li class="st">Peer-reviewed journal</li>
@@ -203,10 +206,10 @@ const structuredData = graph([
         {wmt && (
           <article class="entry entry--rule">
             <h3><a href={paperHref(wmt.id)}>{wmt.data.title}</a></h3>
-            <p class="entry__by">N. Kashani Motlagh, J. Davis, J. Gwinnup, G. Erdmann, T. Anderson. WMT 2024.</p>
+            <p class="entry__by"><b>N. Kashani Motlagh</b> (first author), J. Davis, J. Gwinnup, G. Erdmann, T. Anderson. WMT 2024.</p>
             <p class="small">
-              I designed ImageCoMMuTE and evaluated three English-to-French multimodal model families, plus gated
-              variants, under matched and mismatched images. The finding, in the paper’s words: {imagery.finding}.
+              <b>My part:</b> I designed ImageCoMMuTE and evaluated three English-to-French multimodal model families, plus
+              gated variants. The finding, in the paper’s words: {imagery.finding}.
             </p>
             <ul class="status"><li class="st">Peer-reviewed</li></ul>
             <ul class="plinks">
@@ -247,11 +250,11 @@ const structuredData = graph([
     <div class="row two">
       <section class="plate" id="how" aria-labelledby="how-title">
         <h2 id="how-title" class="plate-title">How I work</h2>
+        <p class="small muted how-more">Each rule links to where it shows; the <a href={`${base}about/#how-i-work`}>About page</a> explains them.</p>
         <ol class="rules">
           {rules.map((rule) => (
             <li>
               <h3>{rule.rule}</h3>
-              <p class="small muted">{rule.detail}</p>
               <a class="rules__ev" href={rule.evidence.href}>{rule.evidence.label}</a>
             </li>
           ))}
@@ -275,9 +278,9 @@ const structuredData = graph([
             <li>
               <h3><a href={paperHref(sat.id)}>Temporal satellite imagery collection</a></h3>
               <p class="small">
-                An OpenStreetMap-guided Python pipeline that finds candidate construction-site regions and downloads
-                imagery of each over time (ICCV 2021 Workshop). Rebuilt in 2026 as one package with swappable
-                history and imagery backends and a 410-test suite.
+                I built an OpenStreetMap-guided Python pipeline that finds candidate construction-site regions and downloads
+                imagery of each over time (ICCV 2021 Workshop, first author). Rebuilt in 2026 as one package with
+                swappable history and imagery backends and a 410-test suite.
               </p>
               <ul class="status"><li class="st">Peer-reviewed workshop</li><li class="st code">Public code</li></ul>
               <ul class="plinks">
@@ -299,8 +302,9 @@ const structuredData = graph([
             <p class="small">
               <span class="st pre">Preprint, not peer-reviewed</span>{' '}
               <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>
-              (arXiv, 2026): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')} held-out
-              questions, with the LLM judge checked against a second judge and a blind human annotator.
+              (arXiv, 2026; first author): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')}
+              {' '}held-out questions. A blind human annotator agreed with the LLM judge on {humanAudit.rows[2].agree}% of outcomes
+              (κ = {humanAudit.rows[2].kappa}, {humanAudit.rows[2].n} pairs; Table 15).
             </p>
           </li>
         </ul>
@@ -411,6 +415,11 @@ const structuredData = graph([
     height: 7px;
     background: var(--ink);
     flex: none;
+  }
+
+  .intro__now {
+    font-size: 15.5px;
+    max-width: 62ch;
   }
 
   .intro__status,

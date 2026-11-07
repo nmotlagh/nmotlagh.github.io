@@ -4,8 +4,10 @@
 // Entries are separated by hairlines inside one plate; no card border.
 import type { CollectionEntry } from 'astro:content';
 import {
+  firstAuthor,
   isLeadAuthor,
   markClass,
+  myPart,
   paperHref,
   paperLinks,
   resultLine,
@@ -32,9 +34,10 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
       {statusMarks(entry).map((m) => <li class={markClass(m)}>{m.label}</li>)}
     </ul>
     <H class="pub__title" id={titleId}><a href={paperHref(id)}>{data.title}</a></H>
-    <p class="pub__authors">{data.authors.map((author, i) => (<>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 ? ', ' : ''}</>))}</p>
+    <p class="pub__authors">{data.authors.map((author, i) => (<>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 ? ', ' : ''}</>))}{firstAuthor(entry) && <span class="pub__first"> · first author</span>}</p>
     <p class="pub__venue">{venueLine(entry)}</p>
     <p class="pub__result">{resultLine(entry)}</p>
+    {myPart(entry) && <p class="pub__mine"><b>My part:</b> {myPart(entry)}</p>}
     <ul class="plinks" aria-label={`Links for ${data.title}`}>
       {paperLinks(entry).map((link) => (
         <li>
@@ -46,6 +49,14 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
 </article>
 
 <style>
+  .pub__first {
+    color: var(--ink-2);
+  }
+
+  .pub__mine {
+    font-size: 14.5px;
+  }
+
   .pub {
     display: grid;
     gap: 6px 32px;

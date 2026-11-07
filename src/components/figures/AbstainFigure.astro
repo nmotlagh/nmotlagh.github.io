@@ -53,6 +53,11 @@ const nSample = demo.sample.score.length;
 const f = fracOf(learned);
 const deltaId = (d: number) => `af-d${String(d).slice(2)}`;
 const coinPass = looksLikeCoinFlip(s.declinedRight, s.declined, delta);
+// On the homepage the method's knobs and extra panels sit behind one disclosure;
+// the paper page shows everything.
+const More = paper ? 'div' : 'details';
+const pctOf = (v: number) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(v * 100)}%`;
+const baseAcc = demo.test.right.length / nTest;
 const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
 ---
 
@@ -83,6 +88,13 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     <Title id="af-title">When should a classifier say “I don’t know”?</Title>
   </div>
 
+  <p class="af-take">
+    <span class="big">{pctOf(s.selectAcc)}</span>
+    <span class="af-take-t">
+      right on the images it answers, up from {pctOf(baseAcc)} when it must answer all {nf.format(nTest)}. It sets aside the
+      {' '}{pctOf(1 - s.coverage)} it is least sure of, and those are right only {pctOf(s.rejectAcc)} of the time.
+    </span>
+  </p>
   <div class="legend">
     <span><i class="sw ans"></i>answered</span>
     <span><i class="sw dec"></i>declined</span>
@@ -90,7 +102,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     <span><i class="sw hatch"></i>hatched: wrong</span>
   </div>
 
-  <p class="af-instr">Drag the line, or focus its handle and use the arrow keys. Enter brings back the learned line.</p>
+  <p class="af-instr">Drag the line, or use the arrow keys, to make the model decline more or less.</p>
   <noscript>
     <p class="af-instr af-instr--static">A static view at δ = .05. Turn on JavaScript to move the line or change δ.</p>
     <style is:inline>.af-instr:not(.af-instr--static){display:none}</style>
@@ -110,28 +122,10 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     <span class="af-thumbpos"><span class="af-thumb"></span></span>
   </div>
 
-  <div class="af-controls">
-    <fieldset class="seg af-seg">
-      <legend>Significance δ</legend>
-      <div class="opts">
-        {DELTAS.map((d) => (
-          <>
-            <input type="radio" name="af-delta" id={deltaId(d)} value={d} checked={d === delta} disabled />
-            <label for={deltaId(d)}>{fmtDelta(d)}</label>
-          </>
-        ))}
-      </div>
-    </fieldset>
-    <div class="af-noteline">
-      <p class="af-note" data-af="note">{tx.note}</p>
-      <button class="btn af-reset" type="button" data-af="reset" hidden>Back to the learned line</button>
-    </div>
+  <div class="af-noteline">
+    <p class="af-note" data-af="note">{tx.note}</p>
+    <button class="btn af-reset" type="button" data-af="reset" hidden>Back to the learned line</button>
   </div>
-  <p class="af-dhint">
-    At δ = .05 the rule keeps declining while the declined images are not significantly better than a coin flip; at
-    δ = .95, only while they are significantly worse than one. Higher δ declines fewer images.
-  </p>
-
   <dl class="readout af-readout">
     <div>
       <dt>Answered</dt>
@@ -151,6 +145,26 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     </div>
   </dl>
   <p class="vh" data-af="live" aria-live="polite"></p>
+  <More class="af-more" data-af="more">
+  {!paper && <summary>How the line is chosen: the significance level δ, the accuracy–coverage curve, example images</summary>}
+  <div class="af-controls">
+    <fieldset class="seg af-seg">
+      <legend>Significance δ</legend>
+      <div class="opts">
+        {DELTAS.map((d) => (
+          <>
+            <input type="radio" name="af-delta" id={deltaId(d)} value={d} checked={d === delta} disabled />
+            <label for={deltaId(d)}>{fmtDelta(d)}</label>
+          </>
+        ))}
+      </div>
+    </fieldset>
+  </div>
+  <p class="af-dhint">
+    At δ = .05 the rule keeps declining while the declined images are not significantly better than a coin flip; at
+    δ = .95, only while they are significantly worse than one. Higher δ declines fewer images.
+  </p>
+
 
   <div class="af-lower">
     <div class="af-panel">
@@ -163,7 +177,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     <div class="af-panel">
       <Sub class="af-sub">Nearest the line</Sub>
       <div class="af-strip" data-af="strip">
-        <Fragment set:html={stripHtml(sprite, demo.sample, demo.classes, k, true)} />
+        <Fragment set:html={stripHtml(sprite, demo.sample, demo.classes, k, !paper)} />
       </div>
       <p class="af-pcap">From {nf.format(nSample)} of the test images, 32 × 32 pixels each. Each label is the model’s answer.</p>
     </div>
@@ -180,7 +194,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
             role="img"
             aria-label={`${nf.format(nSample)} test images in a grid of ${demo.sample.cols} columns, ordered by the model’s confidence, lowest first. The images before the cut are declined; a slash marks a wrong prediction.`}
           >
-            <img src={sprite} alt="" width="1280" height="800" loading="lazy" decoding="async" />
+            <img src={sprite} alt="" width="1280" height="800" decoding="async" />
             <Fragment set:html={wallSvg(demo.sample, k)} />
           </div>
           <p class="af-pcap">
@@ -200,14 +214,19 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     )
   }
 
+  <p class="af-setup">
+    <b>Setup.</b> Model: frozen DINOv2 ViT-S/14 with a linear probe, temperature-scaled (T = {demo.temperature}). The
+    threshold is learned on {nf.format(nVal)} held-out training images and scored on {nf.format(nTest)} test images: the
+    rule keeps declining the least confident predictions only while the declined set is no better than a coin flip at
+    significance δ. One global threshold for all 100 classes; the paper learns one per class. The confidence axis is on a
+    log-odds scale in bins 0.25 wide; the last bin also holds the few images above it.{paper ? ' The wall and the image strip use the same 1,000 test images.' : ''}
+  </p>
+  </More>
+
   <figcaption>
-    <b>Fig. {figNo}.</b> A live demo of the rule from <i>Learning When to Say “I Don’t Know”</i> (ISVC 2022) on CIFAR-100.
-    Model: frozen DINOv2 ViT-S/14 with a linear probe, temperature-scaled (T = {demo.temperature}). The threshold is
-    learned on {nf.format(nVal)} held-out training images and scored on {nf.format(nTest)} test images: the rule keeps
-    declining the least confident predictions only while the declined set is no better than a coin flip at significance δ.
-    One global threshold for all 100 classes; the paper learns one per class. Bins are 0.25 log-odds wide; the last bin
-    also holds the few images above it.{paper ? ' The wall and the image strip use the same 1,000 test images.' : ''}
-    These are the demo’s numbers, not the paper’s.
+    <b>Fig. {figNo}.</b> The rule from <i>Learning When to Say “I Don’t Know”</i> (ISVC 2022), re-run in 2026 on
+    {' '}{nf.format(nTest)} real test images from CIFAR-100, a 100-class image benchmark. These are the demo’s numbers, not
+    the paper’s.
   </figcaption>
 </figure>
 
@@ -230,6 +249,86 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     font-size: 14px;
     font-weight: 600;
     margin-top: -2px;
+  }
+
+  .af-take {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    align-items: baseline;
+    max-width: 70ch;
+  }
+
+  .af-take .big {
+    font-size: 36px;
+  }
+
+  .af-take-t {
+    font-size: 15.5px;
+  }
+
+  @container af (max-width: 520px) {
+    .af-take {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .af-more {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  details.af-more {
+    display: block;
+    border-top: 1px solid var(--grid);
+    padding-top: 4px;
+  }
+
+  details.af-more[open] > :not(summary) {
+    margin-top: 14px;
+  }
+
+  details.af-more > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    list-style: none;
+  }
+
+  details.af-more > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.af-more > summary::before {
+    content: '';
+    flex: none;
+    border-left: 6px solid currentColor;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    transition: transform 120ms;
+  }
+
+  details.af-more[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details.af-more > summary::before {
+      transition: none;
+    }
+  }
+
+  .af-setup {
+    font-size: 14px;
+    color: var(--ink-2);
+    max-width: 80ch;
   }
 
   /* ---------------------------------------------------------- histogram */

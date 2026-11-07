@@ -14,7 +14,7 @@ import { SITE_URL } from '../../data/site';
 import { findings, rejectOption, returnOrRevise, table1 } from '../../data/paper-figures';
 import { toBibtex } from '../../utils/bibtex';
 import { breadcrumbNode, graph, personNode, publicationNode, websiteNode } from '../../utils/schema';
-import { bibHref, isLeadAuthor, isPreprint, markClass, paperLinks, statusMarks, venueLine } from './_papers';
+import { bibHref, firstAuthor, isLeadAuthor, isPreprint, markClass, myPart, paperLinks, statusMarks, venueLine } from './_papers';
 
 export async function getStaticPaths() {
   const publications = await getCollection('publications', ({ data }) => !data.draft);
@@ -74,7 +74,8 @@ const structuredData = graph([
         {statusMarks(pub).filter((m) => !(preprint && m.kind === 'pre')).map((m) => <li class={markClass(m)}>{m.label}</li>)}
       </ul>
       <h1>{data.title}</h1>
-      <p class="authors">{data.authors.map((author, i) => (<>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 ? ', ' : ''}</>))}</p>
+      <p class="authors">{data.authors.map((author, i) => (<>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 ? ', ' : ''}</>))}{firstAuthor(pub) && <span class="first"> · first author</span>}</p>
+      {myPart(pub) && <p class="mine"><b>My part:</b> {myPart(pub)}</p>}
       <p class="venue">
         {preprint ? (data.citation?.note?.split(';')[0] ?? venueLine(pub)) : venueLine(pub)}{dateText && <> · <time datetime={data.datePublished}>{dateText}</time></>}
       </p>
@@ -283,6 +284,14 @@ const structuredData = graph([
 
   .paper-head .status {
     margin-top: 2px;
+  }
+
+  .first {
+    color: var(--ink-2);
+  }
+
+  .mine {
+    font-size: 15px;
   }
 
   .authors {

@@ -91,8 +91,8 @@ export const texts = (s: Split, testRight: number, nVal: number, t: number, lear
     all: pct(testRight / s.total),
     allDen: `${nf.format(testRight)} right of ${nf.format(s.total)}`,
     note: atLearned
-      ? `Learned at δ = ${d} on ${nf.format(nVal)} held-out training images: answer above confidence ${cl}.`
-      : `Moved by hand to confidence ${c}. The dashed line is the one learned at δ = ${d} (${cl}).`,
+      ? `The rule set this line on ${nf.format(nVal)} separate training images (δ = ${d}): answer when confidence is above ${cl}.`
+      : `Moved by hand to confidence ${c}. The dashed line is the rule’s (${cl}, δ = ${d}).`,
     valueText: `Answer above confidence ${c}: ${pct(s.coverage)} answered, ${s.answered ? pct(s.selectAcc) : 'none'} of those right`,
     live:
       `Line at confidence ${c}. Answering ${pct(s.coverage)} of test images, ${nf.format(s.answered)} of ${nf.format(s.total)}, ` +
@@ -181,7 +181,7 @@ export const histSvg = (W: number, h: Hist, t: number, learned: number, s: Split
     `<line class="af-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>` +
     ticks +
     `<text x="${W}" y="${H - 2}" text-anchor="end">${
-      narrow ? 'confidence (log-odds scale)' : 'confidence in the predicted class (max softmax, log-odds scale)'
+      narrow ? 'model’s confidence (stretched near 1)' : 'the model’s confidence in its answer (axis stretched near 1)'
     }</text>` +
     (moved
       ? `<line class="af-ll" x1="${xl}" x2="${xl}" y1="${top - 6}" y2="${base}"/><path class="af-lm" d="M${xl - 5} ${top - 13}h10l-5 7z"/>`

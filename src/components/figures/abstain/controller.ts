@@ -215,6 +215,13 @@ function mount(root: HTMLElement) {
     });
   }
 
+  // Panels inside the homepage disclosure have no width while it is closed;
+  // redraw them at their real size when it opens.
+  q('more')?.addEventListener('toggle', () => {
+    if (!M) ready();
+    else schedule();
+  });
+
   reset.addEventListener('click', () => {
     speak();
     goTo(learned);

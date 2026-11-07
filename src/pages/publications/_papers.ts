@@ -49,6 +49,22 @@ const resultLines: Record<string, string> = {
 
 export const resultLine = (entry: Pub) => resultLines[entry.id] ?? entry.data.tldr;
 
+/**
+ * Nick's part, only where a source says it: resume.pdf and experience.mdx
+ * (ISVC, MVA, WMT, ICCVW) and the preprint's own page (Return or Revise?).
+ */
+const myParts: Record<string, string> = {
+  'learning-when-to-say-i-dont-know': 'I developed the per-class abstention method.',
+  'naturally-constrained-reject-option-classification': 'I built the end-to-end training procedure (AFRL, summer 2022).',
+  'assessing-imagery-in-multimodal-mt': 'I designed ImageCoMMuTE and compared three English-to-French model families.',
+  'framework-for-semi-automatic-collection': 'I built the OpenStreetMap-guided collection pipeline (AFRL, summer 2020).',
+  'adaptive-qa-abstention': 'Includes the evaluation pipeline, model training, and the experiments comparing decision policies.',
+};
+
+export const myPart = (entry: Pub) => myParts[entry.id];
+
+export const firstAuthor = (entry: Pub) => isLeadAuthor(entry.data.authors[0] ?? '');
+
 export interface StatusMark {
   label: string;
   kind: 'st' | 'pre' | 'code' | 'plain';
