@@ -170,6 +170,15 @@ export const imagery = {
   comparisons: 308,
   /** Fig. 1 of the paper: the English source and the "deer" reading of "bucks". */
   example: { source: 'That’s lots of bucks!', candidate: 'Il y a beaucoup de cerfs !', other: 'Cela fait beaucoup de dollars !' },
+  /** Tables 1–2, every model on the original CoMMuTE set (proportions as printed). */
+  models: [
+    { name: 'VGAMT', ic: 0.81, tc: 0.63, ipr: 0.13, inr: 0.0 },
+    { name: 'CLIP-Trans', ic: 0.58, tc: 0.51, ipr: 0.01, inr: 0.0 },
+    { name: 'Gated Fusion', ic: 0.51, tc: 0.5, ipr: 0.01, inr: 0.01 },
+    { name: 'Gated Fusion, gate 0.25', ic: 0.51, tc: 0.52, ipr: 0.07, inr: 0.05 },
+    { name: 'Gated Fusion, gate 0.5', ic: 0.5, tc: 0.5, ipr: 0.05, inr: 0.05 },
+    { name: 'Gated Fusion, gate 0.75', ic: 0.5, tc: 0.49, ipr: 0.02, inr: 0.04 },
+  ],
   /** Abstract, verbatim. */
   finding: 'models can indeed meaningfully interpret visual information, though they may not leverage it sufficiently in the final decision',
   caveat: 'These score-based diagnostics do not by themselves establish generated-translation quality or causal evidence use.',
@@ -189,5 +198,9 @@ export const rejectOption = {
   delta: 0.05,
   imagenet: { base: 88.4, selective: 97.4, coverage: 79.7, declined: 52.7, model: 'BEiT-Large' },
   cifar100: { base: 88.3, selective: 97.8, coverage: 77.3, declined: 55.9 },
+  /** ISVC 2022 §5.4, Table 5: thresholds learned on CINIC-10's 90K validation images and applied to
+   *  its 90K test images (weakly trained ResNet20), test columns at δ = .05. The paper calls the
+   *  transfer "nearly a one-to-one match". */
+  cinic10: { base: 81.5, selective: 93.2, coverage: 72.2, val: 90000, test: 90000 },
   rerun: { backbones: 4, parityTests: 37 },
 };

@@ -14,11 +14,11 @@ const int = new Intl.NumberFormat('en-US').format;
 export const LEAD_AUTHOR = 'Kashani Motlagh';
 export const isLeadAuthor = (author: string) => author.includes(LEAD_AUTHOR);
 
-/** Lead case first, then its journal extension, then the rest. */
+/** Peer-reviewed papers newest first, then the preprint. */
 export const PAPER_ORDER = [
-  'learning-when-to-say-i-dont-know',
   'naturally-constrained-reject-option-classification',
   'assessing-imagery-in-multimodal-mt',
+  'learning-when-to-say-i-dont-know',
   'framework-for-semi-automatic-collection',
   'adaptive-qa-abstention',
 ];
@@ -44,7 +44,7 @@ const resultLines: Record<string, string> = {
   'assessing-imagery-in-multimodal-mt': `With the translation held fixed, ${imagery.model} is less surprised by the matching image ${imagery.ic}% of the time (ImageCoMMuTE; a coin flip scores 50%). Against a blended image, the real image flips ${imagery.favorableFlips}% of choices to the right translation and ${imagery.unfavorableFlips}% to the wrong one.`,
   'framework-for-semi-automatic-collection':
     'An OpenStreetMap-guided pipeline for temporal satellite imagery, with public code and a sample dataset; rebuilt in 2026 as one package with a 410-test suite.',
-  'adaptive-qa-abstention': `On ${int(returnOrRevise.questions)} held-out questions, a learned return-or-revise policy gains ${findings.gain} points over always revising and closes ${findings.gapClosed} of the oracle gap, but still revises ${findings.harmsStillRevised} of the harmful revisions.`,
+  'adaptive-qa-abstention': `On ${int(returnOrRevise.questions)} held-out questions, a learned return-or-revise policy gains ${findings.gain} points over always revising and closes ${findings.gapClosed} of the oracle gap, but still revises ${findings.harmsStillRevisedExact} of the harms.`,
 };
 
 export const resultLine = (entry: Pub) => resultLines[entry.id] ?? entry.data.tldr;

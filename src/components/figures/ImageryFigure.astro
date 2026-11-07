@@ -108,7 +108,7 @@ const live = {
   </div>
 
   <div class="bars">
-    <p class="grp-h">VGAMT on the original CoMMuTE set. Dashed line: 50%, a coin flip.</p>
+    <p class="grp-h">VGAMT, the highest-scoring of the {imagery.families} model families, on the original CoMMuTE set. Dashed line: 50%, a coin flip.</p>
     <ul class="bar-list">
       {scores.map((s) => (
         <li class="bar">
@@ -119,33 +119,57 @@ const live = {
         </li>
       ))}
     </ul>
-    <p class="grp-h">Preference flips against a baseline that blends the two images into one</p>
+    <div class="axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    <p class="grp-h">Preference flips against a baseline that blends the two images into one (at most 50%)</p>
     <ul class="bar-list">
       {flips.map((s) => (
         <li class="bar">
           <span class="lab">{s.name}</span>
-          <span class="trk" aria-hidden="true"><span class="val" style={`--v:${s.value}%`}></span></span>
+          <span class="trk" aria-hidden="true"><span class="val" style={`--v:${s.value * 2}%`}></span></span>
           <span class="num">{pct(s.value)}</span>
           <span class="gloss">{s.gloss}</span>
         </li>
       ))}
     </ul>
-    <div class="axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    <div class="axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span></div>
   </div>
 
-  <figcaption>
-    <b>Fig. {figNo}.</b> Top: the probe, illustrated with the example from Fig. 1 of the paper; the shapes stand in for
-    the photos, and the bar is not data. Bottom: values
-    as reported in <a href={imagery.tables}>Tables 1–2 of the WMT 2024 paper</a>, one of {imagery.families} English-to-French
-    model families tested. A text-only model scores 50% on TC by definition. Flip rates can reach at most 50%, because the
-    set is split evenly between the two meanings. Caveat from the paper: {imagery.caveat.charAt(0).toLowerCase() + imagery.caveat.slice(1)}
-    Each score is over {imagery.comparisons} comparisons from the {imagery.tuples} CoMMuTE tuples.
-  </figcaption>
+  <details class="all-models">
+    <summary>All models in the paper</summary>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="IC, TC and flip rates for every model">
+      <table class="data-table">
+        <caption>Tables 1–2 of the paper, original CoMMuTE set.</caption>
+        <thead>
+          <tr><th scope="col">Model</th><th scope="col" class="num">IC</th><th scope="col" class="num">TC</th><th scope="col" class="num">Favorable flips</th><th scope="col" class="num">Unfavorable flips</th></tr>
+        </thead>
+        <tbody>
+          {imagery.models.map((m) => (
+            <tr>
+              <th scope="row">{m.name}</th>
+              <td class="num">{pct(m.ic * 100)}</td>
+              <td class="num">{pct(m.tc * 100)}</td>
+              <td class="num">{pct(m.ipr * 100)}</td>
+              <td class="num">{pct(m.inr * 100)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
 
   <ul class="status">
     <li class="st">Peer-reviewed, WMT 2024</li>
-    {!onPaperPage && <li class="st plain"><a href={imagery.page}>Paper page</a></li>}
+    {!onPaperPage && <li class="st plain"><a class="paper-link" href={imagery.page}>Paper page</a></li>}
   </ul>
+
+  <figcaption>
+    <b>Fig. {figNo}.</b> Top: the probe, illustrated with the example from Fig. 1 of the paper; the shapes stand in for
+    the photos, and the bar is not data. Bottom: values as reported in
+    <a href={imagery.tables}>Tables 1–2 of the WMT 2024 paper</a>; the table above lists every model. A text-only model
+    scores 50% on TC by definition. Flip rates can reach at most 50%, because the set is split evenly between the two
+    meanings. Each score is over {imagery.comparisons} comparisons from the {imagery.tuples} CoMMuTE tuples. Caveat
+    from the paper: {imagery.caveat.charAt(0).toLowerCase() + imagery.caveat.slice(1)}
+  </figcaption>
 </figure>
 
 <script>
@@ -164,6 +188,25 @@ const live = {
     display: block;
     font-size: 13px;
     color: var(--ink-2);
+  }
+
+  .all-models summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14.5px;
+  }
+
+  .all-models .data-table {
+    font-size: 14px;
+  }
+
+  .paper-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   .imagery-figure {
@@ -235,11 +278,11 @@ const live = {
     padding: 4px 8px 4px 4px;
     border: 2px solid var(--ink);
     color: var(--ink);
-    transition-property: opacity;
-    transition-duration: 160ms;
   }
 
   .img svg {
+    transition-property: opacity;
+    transition-duration: 160ms;
     width: 36px;
     height: 36px;
     flex: none;
@@ -262,6 +305,10 @@ const live = {
   .img-b {
     border-style: dashed;
     border-width: 1px;
+    color: var(--ink-2);
+  }
+
+  .img-b svg {
     opacity: 0.45;
   }
 
@@ -325,12 +372,20 @@ const live = {
   .imagery-figure:has(.opt-mis:checked) .img-a {
     border-style: dashed;
     border-width: 1px;
+    color: var(--ink-2);
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .img-a svg {
     opacity: 0.45;
   }
 
   .imagery-figure:has(.opt-mis:checked) .img-b {
     border-style: solid;
     border-width: 2px;
+    color: var(--ink);
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .img-b svg {
     opacity: 1;
   }
 

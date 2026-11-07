@@ -45,7 +45,6 @@ const dateText = data.datePublished
   ? new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${data.datePublished}T00:00:00Z`))
   : undefined;
 
-const pct1 = (v: number) => `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)}%`;
 const pts2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
 
 // Return or Revise?: ranges computed from Table 1 cells, never retyped.

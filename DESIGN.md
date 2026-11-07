@@ -1,112 +1,52 @@
 # Design System
 
-## Visual Direction
+## Visual direction
 
-This site is a research portfolio for an applied ML scientist. It should feel editorial, exact, and job-search ready: closer to a well-set lab notebook or conference profile than a SaaS landing page.
+A research lab's figure wall. The reader is a research-engineering or evaluation hiring manager, so
+the page argues with figures and numbers: each plate is one question, one exact figure, a caption
+that names the model, the split and the source, and the status of the claim.
 
-The mood is calm, technical, and quietly confident. Use a small number of strong visual decisions: generous reading rhythm, crisp borders, restrained surfaces, useful hierarchy, and one warm accent supported by a cool secondary tone.
+White plates on a cool grey wall, black ink, square corners, hairlines, no shadows. Calm, exact,
+quietly confident. Not a paper-white CV, not a SaaS landing page.
 
-Avoid generic AI styling. No glowing gradients, purple-blue SaaS palettes, decorative blobs, huge empty heroes, nested card stacks, or feature-marketing copy blocks.
+## Colour roles (tokens in `src/styles/lab.css`)
 
-## Color Roles
+- `--wall` page background (cool grey; near-black in dark), `--plate` panels (white; near-black).
+- `--ink`, `--ink-2`, `--ink-3`: text, secondary text, chart ticks and tiny labels only.
+- `--grid`, `--grid-2`: hairlines and quiet fills.
+- `--ans` / `--ans-ink` / `--ans-tint`: answered (Okabe-Ito blue).
+- `--dec` / `--dec-ink` / `--dec-tint`: declined (vermillion; Okabe-Ito orange in dark).
+- Solid fill = right, hatched = wrong. Colour is never the only cue.
 
-- Page background: warm paper. It supports long reading and should not fight the text.
-- Primary text: ink. High contrast, nearly neutral, never pure novelty color.
-- Muted text: warm graphite. Use for metadata, descriptions, dates, and secondary facts.
-- Surface: clean paper-white. Use sparingly for repeated items, not every section.
-- Border: tea-stained neutral. Use for structure and edges before shadows.
-- Accent: oxide/copper. Use for active nav, primary buttons, small labels, and key links.
-- Secondary: sage/green. Use only for availability and positive status cues.
-- Dark mode: charcoal paper with warm text and the same semantic roles.
+The answered/declined pair is the only colour on the site. Use it only for that meaning.
 
-Color should clarify roles, not decorate. A page should not read as one hue repeated at different opacities.
+## Type
 
-## Typography
-
-- Display font: Newsreader for major page titles and section headings.
-- Sans font: Inter for body copy, navigation, cards, and UI.
-- Mono font: IBM Plex Mono for dates, labels, metadata, and compact technical facts.
-- Letter spacing is zero by default. Use positive tracking only for tiny uppercase labels.
-- Use large type only for the homepage identity and page-level archive headings.
-- Card and panel headings should be compact enough to scan.
-- Body copy should stay between 60 and 70 characters when possible.
-- Dates and metrics use tabular numerals where comparison matters.
-
-## Spacing And Layout Rhythm
-
-- Use a consistent vertical rhythm: section spacing should feel deliberate, not like separate landing-page blocks.
-- Home sections should flow as a portfolio narrative: opening, current work, updates, projects, publications, experience, about, contact.
-- Section headers sit close to their content.
-- Prefer full-width sections with constrained inner content. Do not wrap every section in a heavy card.
-- Repeated items may be cards. Cards use an 8px radius, subtle borders, and minimal shadow.
-- Hero and CTA panels may use a slightly larger radius, but they should remain crisp.
-- Avoid nested cards. If a panel contains smaller grouped content, make the parent unframed or the child groups flat.
+- Inter for text and UI; Inter Tight for headings and big numbers. Self-hosted via Astro's Fonts
+  API with metric-matched fallbacks.
+- Tabular numerals everywhere. Sentence-case headings, `text-wrap: balance`.
+- No mono-caps labels, no numbered section labels, no italic or coloured accent words in headlines.
 
 ## Components
 
-### Navigation
-
-- Header is compact and sticky on desktop.
-- Mobile navigation stays on one horizontal row with scroll when needed; it should not wrap into a tall control cluster.
-- Active nav uses a quiet filled state and clear text contrast.
-- Focus states are visible and consistent.
-
-### Buttons And Badges
-
-- Primary buttons are solid accent, compact, and confident.
-- Secondary buttons are outlined or transparent with the same dimensions.
-- Badges are for metadata or low-emphasis links; they should not compete with primary actions.
-- Hover states should increase clarity: stronger border, text, or background.
-- Active states should feel pressed with a tiny transform only.
-
-### Cards And Surfaces
-
-- Cards are for repeated items, archive entries, and small standalone notes.
-- Card radius is 8px.
-- Use borders first, shadows second.
-- Avoid deep shadow stacks.
-- Long titles and repository names must wrap cleanly without overflow.
-
-### Sections
-
-- Section headings include a small mono eyebrow, a display heading, and optional description.
-- Archive pages use the section heading as the visible h1.
-- The homepage hero is the only place for identity-scale type.
-- The contact section should feel like a practical recruiter handoff, not a second hero.
-
-### Forms
-
-- No forms currently exist. If added, use native labels, 16px minimum input text, clear inline errors, visible focus, and no blocked paste.
-
-## Responsive Behavior
-
-- Mobile is designed first enough to feel intentional, not squeezed.
-- Keep controls at least 44px tall on touch devices.
-- Avoid horizontal overflow at 390px.
-- Hero status and availability content should wrap in a readable block, not a stretched pill.
-- Repeated grids collapse to one column with steady gaps.
-- Long headings use balance when supported and otherwise wrap naturally.
-
-## Image And Media Treatment
-
-- Use the headshot as a real credential signal: crisp, stable aspect ratio, no decorative frame overload.
-- Images need explicit dimensions or aspect ratios to prevent layout shift.
-- Avoid dark overlays or blurred media. The image should be inspectable.
+- **Plate** (`.plate`) in a **wall** (`.wall`, `.row.two`, `.row.wide-narrow`): the only container.
+  A plate never contains a bordered card.
+- **Figure head** (`.fig-head`): 2px top rule, "Fig. N", the question the figure answers.
+- **Caption**: model, data, split, what the figure is not (`.conceptual` tag for illustrations).
+- **Big number** (`.big`) always with its denominator (`.den`), e.g. "7,526 right of 7,868".
+- **Status marks** (`.status .st`): filled square peer-reviewed, open square preprint, diamond public
+  code. "Preprint, not peer-reviewed" stays attached to the preprint everywhere.
+- **Controls**: native radios as a segmented group (`.seg`), square range (`.range`), text buttons.
+  44px touch targets.
 
 ## Do
 
-- Use crisp borders, steady spacing, and readable hierarchy.
-- Let the research content carry the page.
-- Keep interaction states visible.
-- Preserve routes, content meaning, and job-search intent.
-- Prefer one strong component pattern over many small variations.
+- Server-render every figure's default state, so pages read with JavaScript off.
+- Keep figure JavaScript small and load data lazily.
+- Cite the table or section beside every paper number; numbers live in `src/data/paper-figures.ts`.
 
-## Do Not
+## Do not
 
-- Do not add visible text explaining the design system.
-- Do not add decorative blobs, generic AI gradients, or random visual motifs.
-- Do not create nested cards.
-- Do not make cards overly rounded.
-- Do not use negative letter spacing.
-- Do not let mobile nav wrap into multiple awkward rows.
-- Do not use color as the only status cue.
+- Do not add decorative graphics, gradients, glows, blobs or pills.
+- Do not show `[[TODO]]` markers on a page.
+- Do not mix the demo's numbers with a paper's without saying which is which.

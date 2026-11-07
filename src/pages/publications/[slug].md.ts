@@ -34,7 +34,7 @@ export const GET: APIRoute = async ({ props }) => {
 - Llama 3.1 8B Instruct, ${returnOrRevise.questions.toLocaleString('en-US')} test questions per retrieval setup.
 - Always revising gains ${findings.alwaysReviseGain} accuracy points over returning the draft (§5.1).
 - The learned policy gains ${findings.gain} points over always revising and closes ${findings.gapClosed} of the oracle gap (Table 1).
-- It still revises ${findings.harmsStillRevisedExact} of the harmful revisions (Table 1, panel B).
+- It still revises ${findings.harmsStillRevisedExact} of the harms (Table 1, panel B).
 - A draft-free standard-RAG answer as the alternative is stronger by ${findings.ragBeatsRevisionLlama} for Llama and ${findings.ragBeatsRevisionOlmo} for OLMo 3 7B (abstract, Table 16).
 - With the evidence masked or swapped, the gain falls to ${findings.maskedEvidenceGain} points (§5.4).
 - Two LLM judges agree on ${judgeAgreement.perAnswer} of answers (κ = ${judgeAgreement.perAnswerKappa}); only ${judgeAgreement.harmRetained} of primary-judge harms stay harms under the second judge (App. A.9, Table 14).

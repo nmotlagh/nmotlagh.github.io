@@ -18,14 +18,14 @@ export const rules: Rule[] = [
   {
     rule: 'Set the rule before the test.',
     detail:
-      'The reject-option rule has one setting, a significance level δ, chosen up front instead of a rejection cost or a coverage target. Thresholds are learned on held-out data, then scored on test.',
-    evidence: { label: 'Reject option', href: `${base}#reject-option` },
+      'The reject-option rule has one setting, a significance level δ, chosen up front instead of a rejection cost or a coverage target. In Fig. 1 the threshold is learned on 10,000 held-out training images, then scored on 10,000 test images.',
+    evidence: { label: 'Fig. 1', href: `${base}#fig-threshold` },
   },
   {
     rule: 'Report every side of the trade.',
     detail:
       'Coverage, accuracy on answered inputs, and accuracy on declined inputs, each with its count, so one number cannot hide the others.',
-    evidence: { label: 'Live figure', href: `${base}#fig-threshold` },
+    evidence: { label: 'Fig. 1 readouts', href: `${base}#fig-threshold` },
   },
   {
     rule: 'Change one thing and hold the rest fixed.',

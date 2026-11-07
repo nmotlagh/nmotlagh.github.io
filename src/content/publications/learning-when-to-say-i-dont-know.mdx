@@ -36,4 +36,4 @@ We introduce a reject-option classification framework that learns per-class soft
 
 On the ImageNet validation set, the learned thresholds reach 97.4% selective accuracy at 79.7% coverage. On CIFAR-100, selective accuracy rises from 88.3% (answering every image) to 97.8% at 77.3% coverage.
 
-Against a single global threshold of 0.5 on uncalibrated softmax scores, at δ = .75 on ImageNet, the learned thresholds are higher on both sides of the trade: 0.4 points more selective accuracy and 1.3 points more coverage.
+The thresholds carry over to held-out data. On CINIC-10, which has a proper validation and test split (90,000 images each; a weakly trained ResNet20), thresholds learned on validation and applied to test give 93.2% selective accuracy at 72.2% coverage on test, against 81.5% answering everything (Table 5); the paper calls the transfer “nearly a one-to-one match”.

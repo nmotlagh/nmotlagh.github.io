@@ -127,7 +127,10 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
       <button class="btn af-reset" type="button" data-af="reset" hidden>Back to the learned line</button>
     </div>
   </div>
-  <p class="af-dhint">Higher δ makes the coin-flip test stricter, so the rule declines fewer images.</p>
+  <p class="af-dhint">
+    At δ = .05 the rule keeps declining while the declined images are not significantly better than a coin flip; at
+    δ = .95, only while they are significantly worse than one. Higher δ declines fewer images.
+  </p>
 
   <dl class="readout af-readout">
     <div>

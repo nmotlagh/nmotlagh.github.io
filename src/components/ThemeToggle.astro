@@ -1,7 +1,8 @@
 ---
 // Text toggle, no icon: says what it will switch to. The inline theme script in
 // BaseLayout sets data-theme before first paint and exposes window.__setTheme.
-// The header shows one from 560 px up; the footer shows one below that.
+// The header shows one from 560 px up; the footer shows one below that. BaseLayout
+// runs the one script that binds every toggle.
 interface Props {
   place?: 'header' | 'footer';
 }
@@ -9,27 +10,3 @@ const { place = 'header' } = Astro.props as Props;
 ---
 
 <button class={`theme-toggle theme-toggle--${place}`} type="button" data-theme-toggle aria-label="Switch to dark theme">Dark</button>
-
-<script is:inline>
-  (function () {
-    var root = document.documentElement;
-    var sync = function () {
-      var dark = root.dataset.theme === 'dark';
-      document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
-        button.textContent = dark ? 'Light' : 'Dark';
-        button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-      });
-    };
-    document.querySelectorAll('[data-theme-toggle]:not([data-bound])').forEach(function (button) {
-      button.dataset.bound = '';
-      button.addEventListener('click', function () {
-        var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-        if (typeof window.__setTheme === 'function') window.__setTheme(next);
-        else root.dataset.theme = next;
-        sync();
-      });
-    });
-    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    sync();
-  })();
-</script>

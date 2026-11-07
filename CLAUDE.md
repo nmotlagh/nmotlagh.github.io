@@ -24,9 +24,16 @@ The site uses Astro's typed content collections (Content Layer API), defined in 
 - **`news/`** - Data-only collection for recent updates (title, date, optional link)
 - **`artifacts/`** - Data-only collection for code repositories with reproduction steps
 
-There is no blog collection. Structured page copy that isn't a content
-collection lives in `src/data/editorial.ts` (homepage editorial content) and
-`src/data/site.ts` (site metadata, FAQ, recruiter facts).
+There is no blog collection. The `news` collection is kept as data but has no page
+(`/news/` redirects home). Structured copy that isn't a content collection lives in
+`src/data/`:
+
+- `site.ts`: identity, links, `person.pitch` (Nick's hero line), roles, FAQ text and the
+  agent note used by the machine-readable endpoints.
+- `home.ts`: homepage copy: "How I work" rules, the current role at resume scope, tools.
+- `paper-figures.ts`: every paper number shown on the site, copied exactly from the papers
+  with the table or section cited. Figures and copy read from here; don't retype numbers.
+- `abstain-demo.json`: real CIFAR-100 predictions for the live reject-option figure.
 
 All frontmatter is validated against Zod schemas at build time. When adding content, match the existing schema structure.
 
@@ -39,43 +46,38 @@ Content Layer conventions (Astro 6+):
 
 ### Routing & Pages
 
-- **`src/pages/index.astro`** - Homepage, ordered for hiring: hero (01) and the short-version/skills panels (1.1, 1.2), selected work (2.1), live demo (2.2), publications (03), experience (04), contact (05)
-- **`src/pages/about/`, `/publications/`, `/publications/[slug]`, `/artifacts/`, `/experience/`, `/news/`, `/faq/`** - Full pages with their own content (not redirects)
+- **`src/pages/index.astro`** - Homepage, text-first: hero (name, `person.pitch`, proof line, status, roles, links, paper index); the reject-option lead plate with the live figure (Fig. 1); ImageCoMMuTE (Fig. 2) beside current work; How I work beside More work (the *Return or Revise?* preprint is one labelled line here, by Nick's decision); contact
+- **`src/pages/about/`** - Bio, How I work, experience (`#experience`), education, service, contact (merged from the old About and Experience pages)
+- **`src/pages/publications/`** - Peer-reviewed papers newest first, then the preprint, then code (`#code`, merged from the old artifacts page); `[slug].astro` is one page per paper with its figure; `_papers.ts` holds shared order and result lines; `[slug].md.ts` and `[slug].bib.ts` are per-paper Markdown and BibTeX
+- **Redirects** (in `astro.config.mjs`): `/experience` → `/about/#experience`, `/artifacts` → `/publications/#code`, `/news` → `/`, `/faq` → `/about/`
 - **`src/pages/404.astro`** - Custom 404 page
-- **`src/pages/rss.xml.js`** - RSS feed generation
-- **`src/pages/{citations.bib,llms.txt,llms-full.txt,profile.json}.ts`** - Machine-readable endpoints
+- **`src/pages/rss.xml.js`** - RSS feed of publications
+- **`src/pages/{citations.bib,llms.txt,llms-full.txt,profile.json,resume.json}.ts`** - Machine-readable endpoints (shared helpers in `src/utils/profile.ts` and `src/utils/schema.ts`)
 
 ### Layout & Components
 
-- **`BaseLayout.astro`** - Global shell: header with numbered nav tabs matching the homepage chapters (About 01, Work 02 → `/#work`, Research 03, Experience 04), Resume CTA, theme toggle, and a menu panel below 1000px; footer; metadata and structured data. Props: `noindex` for error pages, `overlayHeader` to float a transparent header over a full-bleed hero (homepage only)
-- **`components/editorial/EditorialHero.astro`** - Homepage hero over `MeadowScene`: copy starts just below the scene's horizon line, plus the terminal line, FIG.0 caption, and the recruiter strip (availability, roles, locations, citizenship from `src/data/site.ts`; copy from `src/data/editorial.ts`)
-- **`components/editorial/ShortVersion.astro`** - Recruiter panels under the hero: 1.1 the short version (status, roles, locations, work authorization, education, contact) and 1.2 skills with evidence links (`skillGroups` in `src/data/editorial.ts`)
-- **`components/editorial/SelectedWork.astro`** - Case studies (`caseStudies`, `moreWork` in `src/data/editorial.ts`) with problem, what was built, stack, status and links; figures FIG.1–3 from `WorkFigure.astro`
-- **`components/editorial/MeadowScene.astro`** - Generative meadow background (WebGL with 2D and static CSS fallbacks; logic in `src/lib/meadow*.ts`). Its horizon is the threshold line; if the horizon moves, update `--hero-hz` in `EditorialHero.astro`
-- **`components/editorial/WorkFigure.astro`** - Line-art figures for the case studies (paired outcomes, the reject-option threshold, image swap; all conceptual, no data)
-- **`components/editorial/AbstainDemo.astro`** - Live selective-prediction demo (FIG.4; `index` and `fig` props); logic in `src/lib/abstain.ts` and `src/lib/abstain-plot.ts`, data in `src/data/abstain-demo.json`
-- **`components/editorial/ContactRail.astro`** - Contact section with portrait (FIG.5), availability, profiles, and contact facts
-- **`PublicationCard.astro`** - Publication card for the archive page
+- **`BaseLayout.astro`** - Global shell: one-row header (name, Papers, About, Resume, theme toggle; the toggle moves to the footer below 560px), footer with profiles, update date and machine-readable links; self-hosted fonts via `<Font>`; metadata and JSON-LD. Props: `title`, `description`, `structuredData`, `noindex`, `ogImage`
+- **`components/figures/AbstainFigure.astro`** - Live reject-option figure (props `figNo`, `variant: 'home' | 'paper'`, `headingLevel`): threshold histogram with a keyboard slider, δ choices, readouts with counts, accuracy–coverage curve, nearest images; the paper variant adds the 1,000-image wall and the coin-flip test. Server-rendered default state; client code in `figures/abstain/controller.ts`, drawing in `src/lib/abstain-fig.ts`, the parity-verified rule in `src/lib/abstain.ts` (don't change its logic). One global threshold for all classes
+- **`components/figures/ImageryFigure.astro`** - ImageCoMMuTE (WMT 2024): the swap-the-image probe with the paper's example (CSS-only toggle) and the reported scores for every model
+- **`components/figures/rr/*`** - *Return or Revise?* figures (paired outcomes, Table 1 policy results, Table 14 judge relabelling, Table 15 human audit), used only on that paper's page
+- **`components/figures/SatelliteFigure.astro`** - Conceptual pipeline for the ICCV 2021 workshop paper
+- **`PublicationCard.astro`** - Publication entry for the archive page
 - **`CiteBlock.astro`** - BibTeX block with copy and download
-- **`SectionHeading.astro`** - Section header: optional `index` (chapter number such as `2.3`), eyebrow, title, and a gray `dim` clause
-- **`ThemeToggle.astro`** - Light/dark switcher with localStorage persistence
+- **`ThemeToggle.astro`** - Text light/dark button; BaseLayout binds it
 
-Styles: `src/styles/theme.css` (tokens, header, footer, buttons, labels) + `src/styles/editorial.css` (page layouts); component styles are scoped.
+Styles: `src/styles/lab.css` (tokens, wall and plates, header, footer, figure furniture, status marks, controls, tables); component styles are scoped.
 
 ### Theming System
 
-The site uses a dual-mode theme system implemented via CSS custom properties in `src/styles/theme.css`:
+The design is "figure plates on a wall": white plates on a cool grey wall (dark: near-black), black ink, square corners, hairlines, no shadows.
 
-- Theme state is stored in `data-theme` attribute on `<html>` element (`"light"` or `"dark"`)
-- Initial theme derived from `localStorage` or system preference (`prefers-color-scheme`)
-- Script in `BaseLayout.astro` sets theme before first paint to prevent flash
-- Two palettes: "night meadow" (dark: near-black green `#0a0d0b`, accent acid lime `#d4f25a`) and "dawn meadow" (light: pale sage `#eef1ea`, accent moss `#3b6516`)
-- Lime is used sparingly: focus rings, the demo threshold, the terminal prompt, active-tab bars, and the Best Paper block (`--color-lime*` tokens, dark ink on lime in both themes)
-- Type: Geist (`--font-sans`, also `--font-display`) and Geist Mono (`--font-mono`) from Google Fonts; mono uppercase labels (`.label`, `.eyebrow`, `.fig-label`)
-- Surfaces are hairline panels with square corners (`.surface`, `.fig-panel`, `--hairline`)
-- All theme-dependent colors defined as CSS custom properties that update based on `data-theme`
+- Theme state is stored in the `data-theme` attribute on `<html>` (`"light"` or `"dark"`); initial theme from `localStorage` or `prefers-color-scheme`, set before first paint by the inline script in `BaseLayout.astro`
+- One colour pair carries the decision every figure shows: `--ans` blue = answered, `--dec` vermillion = declined (Okabe-Ito; orange in dark). Solid = right, hatched = wrong, so colour is never the only cue
+- Status marks: `.st` filled square = peer-reviewed, `.st.pre` open square = preprint, `.st.code` diamond = public code
+- Type: Inter (`--sans`) and Inter Tight (`--display`), self-hosted by Astro's Fonts API with metric-matched fallbacks; tabular numerals everywhere
+- Avoid: cream backgrounds, accent words in headlines, numbered section labels, mono-caps labels, pills, gradients, nested cards
 
-When adding new UI elements, use existing CSS custom property tokens rather than hardcoded colors.
+When adding new UI elements, use the tokens in `lab.css` rather than hardcoded colors.
 
 ### Static Assets
 
@@ -95,7 +97,7 @@ Pushing to `main` triggers `.github/workflows/deploy.yml`:
 4. `npm run build` generates static `dist/`
 5. `actions/upload-pages-artifact` and `actions/deploy-pages` publish to GitHub Pages
 
-The site is configured for `https://nmotlagh.github.io` in `astro.config.mjs`. That file also pins two settings so Astro 7 renders the same output as Astro 5:
+The site is configured for `https://nmotlagh.github.io` in `astro.config.mjs`. That file also configures the redirects above, the Fonts API (Inter and Inter Tight, downloaded from Google Fonts at build time, so the build needs network access), `build.inlineStylesheets: 'always'`, and pins two settings so Astro 7 renders the same output as Astro 5:
 
 - `compressHTML: true`. The Astro 7 default (`'jsx'`) strips the spaces between inline elements.
 - Vite `cssMinify: 'esbuild'` with the older `cssTarget` list. This lowers the modern CSS syntax that the new compiler writes into scoped styles (for example `@media (width>=…)`) so older Safari can still read it.
@@ -105,7 +107,7 @@ Astro 7's compiler keeps line breaks inside a multi-line `<>…</>` fragment as 
 ## Code Style
 
 - **Indentation**: 2 spaces
-- **Components/Layouts**: PascalCase (e.g., `EditorialHero.astro`, `BaseLayout.astro`)
+- **Components/Layouts**: PascalCase (e.g., `AbstainFigure.astro`, `BaseLayout.astro`)
 - **Content files**: kebab-case slugs (e.g., `learning-when-to-say-i-dont-know.mdx`)
 - **Commit messages**: Short, lowercase (e.g., `add interactive water landing`, `refresh palette and layout`)
 

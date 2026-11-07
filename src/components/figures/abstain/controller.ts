@@ -83,6 +83,13 @@ function mount(root: HTMLElement) {
   let frame = 0;
   let tween = 0;
   let liveTimer = 0;
+  // Speak only after the reader changes δ, resets, or drags; the slider's own
+  // aria-valuetext covers keyboard moves, and nothing is said on load.
+  let announce = false;
+  let liveText = '';
+  const speak = () => {
+    announce = true;
+  };
 
   // ---------------------------------------------------------------- draw
 
@@ -129,8 +136,12 @@ function mount(root: HTMLElement) {
       coinTxt.innerHTML = coinText(s.declined, s.declinedRight, cdf, delta, looksLikeCoinFlip(s.declinedRight, s.declined, delta));
     }
 
-    clearTimeout(liveTimer);
-    liveTimer = window.setTimeout(() => (live.textContent = tx.live), 450);
+    liveText = tx.live;
+    if (announce) {
+      announce = false;
+      clearTimeout(liveTimer);
+      liveTimer = window.setTimeout(() => (live.textContent = liveText), 450);
+    }
   };
 
   const schedule = () => {
@@ -196,6 +207,7 @@ function mount(root: HTMLElement) {
     r.addEventListener('change', () => {
       if (!r.checked) return;
       delta = Number(r.value);
+      speak();
       ready().then((m) => {
         learned = m.learnedAt(delta);
         goTo(learned);
@@ -204,6 +216,7 @@ function mount(root: HTMLElement) {
   }
 
   reset.addEventListener('click', () => {
+    speak();
     goTo(learned);
     track.focus({ preventScroll: true });
   });
@@ -260,6 +273,7 @@ function mount(root: HTMLElement) {
     const apply = (e: PointerEvent) => {
       const v = toT(e);
       if (v === null) return;
+      speak();
       if (!M) ready().then(() => setT(v));
       else setT(v);
     };

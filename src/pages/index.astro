@@ -80,7 +80,7 @@ const structuredData = graph([
         <ul class="intro__proof">
           <li>PhD, Ohio State, 2026</li>
           <li>Four first-author peer-reviewed papers</li>
-          <li>Springer Best Paper Award</li>
+          <li>Springer Best Paper Award, ISVC 2022</li>
         </ul>
         <p class="intro__status">
           <b>Available now.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to
@@ -138,6 +138,12 @@ const structuredData = graph([
               {' '}{pct(rejectOption.cifar100.base)} to {pct(rejectOption.cifar100.selective)} at
               {' '}{pct(rejectOption.cifar100.coverage)} coverage.
             </p>
+            <p>
+              Held out: on CINIC-10 (a weakly trained ResNet20), thresholds learned on {rejectOption.cinic10.val.toLocaleString('en-US')} validation images
+              and applied to {rejectOption.cinic10.test.toLocaleString('en-US')} test images give
+              {' '}{pct(rejectOption.cinic10.selective)} selective accuracy at {pct(rejectOption.cinic10.coverage)} coverage,
+              against {pct(rejectOption.cinic10.base)} when answering everything.
+            </p>
             <p class="muted small">
               The rule learns a confidence threshold per class from validation data, and keeps declining the least
               confident predictions only while a binomial test at significance δ finds the declined set no better
@@ -174,9 +180,11 @@ const structuredData = graph([
               </p>
               <ul class="status">
                 <li class="st">Peer-reviewed journal</li>
+                <li class="st code">Public code</li>
               </ul>
               <ul class="plinks">
                 <li><a href={doiHref(mva)}>Paper</a></li>
+                <li><a href={rejectOption.code}>Code</a></li>
                 <li><a href={paperHref(mva.id)}>Details</a></li>
               </ul>
             </article>
@@ -222,11 +230,11 @@ const structuredData = graph([
           </ul>
         </div>
         <div class="before">
-          <h3>Before DCS</h3>
+          <h3>Research background</h3>
           <p class="small">
             Graduate Research Associate in Ohio State’s Computer Vision Lab (2021–2026), advised by Prof. Jim Davis.
             Five summers of AFRL-sponsored research (2020–2024): reject-option methods for translation and
-            classifier training, and self-supervised multimodal models.
+            classifier training, and self-supervised models.
           </p>
           <p class="plinks"><a href={`${base}about/#experience`}>Full experience</a></p>
         </div>
@@ -254,9 +262,8 @@ const structuredData = graph([
             <h3>The reject-option rule on modern backbones, 2026</h3>
             <p class="small">
               Linear probes on {rejectOption.rerun.backbones} frozen backbones (DINOv2 ViT-S/14 and ViT-B/14, DINOv3
-              ViT-S/16, SigLIP 2 ViT-B/16), with logits from a local RTX 4090 and a fast NumPy version of the rule
-              checked against the reference by {rejectOption.rerun.parityTests} parity tests. Fig. 1 runs on the
-              first backbone.
+              ViT-S/16, SigLIP 2 ViT-B/16) and a fast NumPy version of the rule, checked against the reference by
+              {' '}{rejectOption.rerun.parityTests} parity tests. Fig. 1 runs on the first backbone.
             </p>
             <ul class="status"><li class="st code">Public code, not peer-reviewed</li></ul>
             <ul class="plinks"><li><a href={rejectOption.rerunCode}>Code</a></li></ul>
@@ -288,8 +295,8 @@ const structuredData = graph([
           <li class="more__preprint">
             <p class="small">
               <span class="st pre">Preprint, not peer-reviewed</span>{' '}
-              <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>.
-              arXiv, 2026.
+              <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>
+              (arXiv, 2026): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')} held-out questions.
             </p>
           </li>
         </ul>
@@ -434,6 +441,7 @@ const structuredData = graph([
   }
 
   .intro__papers li {
+    position: relative;
     display: grid;
     gap: 1px;
     padding: 8px 0;
@@ -453,6 +461,13 @@ const structuredData = graph([
 
   .intro__papers li a:hover {
     text-decoration: underline;
+  }
+
+  /* The whole row is the link's hit area. */
+  .intro__papers li a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
 
   .intro__papers li span {
@@ -580,12 +595,14 @@ const structuredData = graph([
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 18px;
+    gap: 4px 0;
     font-size: 15px;
   }
 
-  .stack li {
-    border-bottom: 1px solid var(--ink);
+  .stack li:not(:last-child)::after {
+    content: '·';
+    padding: 0 8px;
+    color: var(--ink-3);
   }
 
   .rules {
@@ -615,7 +632,7 @@ const structuredData = graph([
     justify-self: start;
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
+    min-height: 44px;
   }
 
   .more {

@@ -24,8 +24,9 @@
   --focus: #0b0c0e;
   --todo-bg: #fff1a8;
   --todo-ink: #1a1a1a;
-  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --display: 'Inter Tight', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Set by <Font> in BaseLayout: self-hosted files plus metric-matched fallbacks. */
+  --sans: var(--font-inter, system-ui, sans-serif);
+  --display: var(--font-inter-tight, var(--font-inter, system-ui, sans-serif));
   --gut: 16px;
   --plate-pad-x: 16px;
   --plate-pad-y: 22px;
@@ -39,7 +40,7 @@
     --plate: #111316;
     --ink: #f2f3f5;
     --ink-2: #c4c8ce;
-    --ink-3: #9aa0a8;
+    --ink-3: #b3b8bf;
     --rule: #f2f3f5;
     --grid: #2c3036;
     --grid-2: #1b1e22;
@@ -61,7 +62,7 @@
   --plate: #111316;
   --ink: #f2f3f5;
   --ink-2: #c4c8ce;
-  --ink-3: #9aa0a8;
+  --ink-3: #b3b8bf;
   --rule: #f2f3f5;
   --grid: #2c3036;
   --grid-2: #1b1e22;
@@ -178,8 +179,6 @@ a {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition-property: text-decoration-thickness, color;
-  transition-duration: 120ms;
 }
 
 a:hover {
@@ -189,6 +188,11 @@ a:hover {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
+}
+
+/* The skip link moves focus to <main>; don't ring the whole page. */
+main:focus {
+  outline: none;
 }
 
 ::selection {
@@ -303,9 +307,14 @@ hr {
   gap: 1px;
 }
 
+.wall {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
 @media (min-width: 720px) {
   .wall {
-    padding: 0 var(--gut) var(--gut);
+    padding: 0 max(var(--gut), env(safe-area-inset-right)) var(--gut) max(var(--gut), env(safe-area-inset-left));
   }
 }
 
@@ -339,13 +348,13 @@ hr {
 .site-header {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 0 var(--gut);
+  padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 20px;
-  min-height: 56px;
-  flex-wrap: wrap;
+  gap: 16px;
+  height: 56px;
+  flex-wrap: nowrap;
 }
 
 .site-header__name {
@@ -353,10 +362,12 @@ hr {
   font-weight: 700;
   font-size: 15.5px;
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+  display: block;
+  line-height: 44px;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .site-header__name:hover {
@@ -366,6 +377,7 @@ hr {
 .site-nav {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 0 18px;
   font-size: 15px;
 }
@@ -387,10 +399,13 @@ hr {
 
 @media (max-width: 420px) {
   .site-header {
-    padding: 0 var(--gut);
+    gap: 12px;
+  }
+  .site-header__name {
+    font-size: 15px;
   }
   .site-nav {
-    gap: 0 14px;
+    gap: 0 12px;
     font-size: 14.5px;
   }
 }
@@ -436,7 +451,7 @@ hr {
 .site-footer {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 20px var(--gut) 32px;
+  padding: 20px max(var(--gut), env(safe-area-inset-right)) 32px max(var(--gut), env(safe-area-inset-left));
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
   font-size: 14px;
   color: var(--ink-2);
@@ -727,8 +742,6 @@ figcaption strong,
   font: 500 15px/1 var(--sans);
   text-decoration: none;
   cursor: pointer;
-  transition-property: background-color, color;
-  transition-duration: 120ms;
 }
 
 .btn:hover {

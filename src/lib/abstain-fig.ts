@@ -309,7 +309,7 @@ const tile = (
   const truth = esc(nameOf(classes, S.label[i]));
   const sr = `${side === 'ans' ? 'Answered' : 'Declined'}, ${right ? 'right' : 'wrong'}: predicted ${said}${right ? '' : `, actually ${truth}`}.`;
   return (
-    `<li class="af-tile ${side}" data-r="${rank}">` +
+    `<li class="af-tile ${side}" data-r="${rank}" title="${said}${right ? ', right' : `, actually ${truth}`}">` +
     `<span class="af-img" style="--c:${i % S.cols};--r:${Math.floor(i / S.cols)}">` +
     `<img src="${sprite}" alt="" width="1280" height="800"${lazy ? ' loading="lazy" decoding="async"' : ''}></span>` +
     `<span class="af-nm" aria-hidden="true"><i class="sw ${side}${right ? '' : ' hatch'}"></i><span>${said}</span></span>` +
