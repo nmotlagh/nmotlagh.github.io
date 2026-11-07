@@ -399,13 +399,13 @@ hr {
 
 @media (max-width: 420px) {
   .site-header {
-    gap: 12px;
+    gap: 10px;
   }
   .site-header__name {
-    font-size: 15px;
+    font-size: 14.5px;
   }
   .site-nav {
-    gap: 0 12px;
+    gap: 0 11px;
     font-size: 14.5px;
   }
 }

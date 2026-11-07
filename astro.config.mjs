@@ -17,9 +17,13 @@ export default defineConfig({
       name: 'Inter',
       cssVariable: '--font-inter',
       weights: ['400 600'],
-      styles: ['normal', 'italic'],
+      // Italic is rare here; the browser slants the upright face instead of fetching 51 KB more.
+      styles: ['normal'],
       subsets: ['latin', 'greek'],
       fallbacks: ['system-ui', 'sans-serif'],
+      // The generated fallback for Inter is mis-sized, so a late swap would move text. With
+      // 'optional' a first visit on a slow link keeps the fallback instead of swapping.
+      display: 'optional',
     },
     {
       provider: fontProviders.google(),
