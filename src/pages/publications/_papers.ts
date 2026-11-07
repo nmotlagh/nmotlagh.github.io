@@ -58,7 +58,7 @@ const myParts: Record<string, string> = {
   'naturally-constrained-reject-option-classification': 'I built the end-to-end training procedure (AFRL, summer 2022).',
   'assessing-imagery-in-multimodal-mt': 'I designed ImageCoMMuTE and compared three English-to-French model families.',
   'framework-for-semi-automatic-collection': 'I built the OpenStreetMap-guided collection pipeline (AFRL, summer 2020).',
-  'adaptive-qa-abstention': 'Includes the evaluation pipeline, model training, and the experiments comparing decision policies.',
+  'adaptive-qa-abstention': 'I implemented the paired-outcome evaluation pipeline, fine-tuned the return-or-revise policies, and ran the experiments comparing them.',
 };
 
 export const myPart = (entry: Pub) => myParts[entry.id];

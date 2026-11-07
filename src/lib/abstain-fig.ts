@@ -91,7 +91,7 @@ export const texts = (s: Split, testRight: number, nVal: number, t: number, lear
     all: pct(testRight / s.total),
     allDen: `${nf.format(testRight)} right of ${nf.format(s.total)}`,
     note: atLearned
-      ? `The rule set this line on ${nf.format(nVal)} separate training images (δ = ${d}): answer when confidence is above ${cl}.`
+      ? `The rule set this line on ${nf.format(nVal)} held-out training images (δ = ${d}): answer when confidence is above ${cl}.`
       : `Moved by hand to confidence ${c}. The dashed line is the rule’s (${cl}, δ = ${d}).`,
     valueText: `Answer above confidence ${c}: ${pct(s.coverage)} answered, ${s.answered ? pct(s.selectAcc) : 'none'} of those right`,
     live:

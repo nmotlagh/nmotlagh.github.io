@@ -48,7 +48,7 @@ const structuredData = graph([
     '@type': 'CollectionPage',
     '@id': `${SITE_URL}/publications/#page`,
     url: `${SITE_URL}/publications/`,
-    name: 'Research: papers and code. Nick Kashani Motlagh',
+    name: 'Papers and code. Nick Kashani Motlagh',
     inLanguage: 'en-US',
     mainEntity: {
       '@type': 'ItemList',
@@ -67,19 +67,19 @@ const structuredData = graph([
   ...artifacts.map(artifactNode),
   breadcrumbNode([
     { name: 'Home', url: `${SITE_URL}/` },
-    { name: 'Research', url: `${SITE_URL}/publications/` },
+    { name: 'Papers', url: `${SITE_URL}/publications/` },
   ]),
 ]);
 ---
 
 <BaseLayout
-  title="Research"
+  title="Papers and code"
   description="Four first-author peer-reviewed papers on when a model should decline to answer and how to evaluate it, one preprint (not peer-reviewed), and the public code behind them."
   structuredData={structuredData}
 >
   <div class="wall">
     <header class="plate page-head">
-      <h1>Research</h1>
+      <h1>Papers and code</h1>
       <p class="lede">
         Four first-author peer-reviewed papers, one preprint, and the code behind them. Each paper has its own page with
         its figure, its results and a citation.

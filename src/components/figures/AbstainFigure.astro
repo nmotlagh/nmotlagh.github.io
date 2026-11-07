@@ -273,20 +273,20 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     }
   }
 
+  /* Block, not grid: a grid wrapper here made every layout pass of the paper
+     page's figure cost ~400 ms on a throttled CPU. */
   .af-more {
-    display: grid;
-    gap: 14px;
+    display: block;
     min-width: 0;
   }
 
-  details.af-more {
-    display: block;
-    border-top: 1px solid var(--grid);
-    padding-top: 4px;
+  .af-more > * + * {
+    margin-top: 14px;
   }
 
-  details.af-more[open] > :not(summary) {
-    margin-top: 14px;
+  details.af-more {
+    border-top: 1px solid var(--grid);
+    padding-top: 4px;
   }
 
   details.af-more > summary {

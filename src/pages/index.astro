@@ -34,7 +34,7 @@ const shortTitle: Record<string, string> = {
   'learning-when-to-say-i-dont-know': 'Learning When to Say “I Don’t Know”',
   'naturally-constrained-reject-option-classification': 'Naturally Constrained Reject Option Classification',
   'assessing-imagery-in-multimodal-mt': 'Assessing the Role of Imagery in Multimodal Machine Translation',
-  'framework-for-semi-automatic-collection': 'Semi-Automatic Collection of Temporal Satellite Imagery',
+  'framework-for-semi-automatic-collection': 'Semi-automatic Collection of Temporal Satellite Imagery',
 };
 const venueLine: Record<string, string> = {
   'learning-when-to-say-i-dont-know': 'ISVC 2022 conference · first author · Springer Best Paper Award',
@@ -87,6 +87,7 @@ const structuredData = graph([
           synthetic question-answer datasets from domain-specific documents and train QA models, owning the full pipeline
           from data generation through training and evaluation.
         </p>
+        <p class="intro__tools"><b>Tools:</b> {stack.join(' · ')}.</p>
         <p class="intro__status">
           <b>Available now.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to relocating.
         </p>
@@ -137,17 +138,17 @@ const structuredData = graph([
             <p class="key__label">In the paper</p>
             <div class="key__pair">
               <div>
-                <span class="big">{pct(rejectOption.imagenet.selective)}</span>
-                <p class="small">
-                  right on the {pct(rejectOption.imagenet.coverage)} of ImageNet validation images it answers, against
-                  {' '}{pct(rejectOption.imagenet.base)} answering all.
-                </p>
-              </div>
-              <div>
                 <span class="big">{pct(rejectOption.cinic10.selective)}</span>
                 <p class="small">
                   right on the {pct(rejectOption.cinic10.coverage)} of CINIC-10’s held-out test images it answers, with the
                   rule set on separate validation images; {pct(rejectOption.cinic10.base)} answering all.
+                </p>
+              </div>
+              <div>
+                <span class="big">{pct(rejectOption.imagenet.selective)}</span>
+                <p class="small">
+                  right on the {pct(rejectOption.imagenet.coverage)} of ImageNet validation images it answers, against
+                  {' '}{pct(rejectOption.imagenet.base)} answering all.
                 </p>
               </div>
             </div>
@@ -220,6 +221,7 @@ const structuredData = graph([
         )}
       </section>
 
+      <div class="col-stack">
       <section class="plate" id="now" aria-labelledby="now-title">
         <h2 id="now-title" class="plate-title">Now: question answering on domain-specific documents</h2>
         <div class="role">
@@ -245,25 +247,33 @@ const structuredData = graph([
           <p class="plinks"><a href={`${base}about/#experience`}>Full experience</a></p>
         </div>
       </section>
-    </div>
-
-    <div class="row two">
       <section class="plate" id="how" aria-labelledby="how-title">
         <h2 id="how-title" class="plate-title">How I work</h2>
-        <p class="small muted how-more">Each rule links to where it shows; the <a href={`${base}about/#how-i-work`}>About page</a> explains them.</p>
         <ol class="rules">
           {rules.map((rule) => (
             <li>
               <h3>{rule.rule}</h3>
+              <p class="small muted">{rule.detail}</p>
               <a class="rules__ev" href={rule.evidence.href}>{rule.evidence.label}</a>
             </li>
           ))}
         </ol>
       </section>
+      </div>
+    </div>
 
-      <section class="plate" id="more" aria-labelledby="more-title">
+      <section class="plate more-plate" id="more" aria-labelledby="more-title">
         <h2 id="more-title" class="plate-title">More work</h2>
         <ul class="more">
+          <li class="more__preprint">
+            <p class="small">
+              <span class="st pre">Preprint, not peer-reviewed</span>{' '}
+              <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>
+              (arXiv, 2026; first author): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')}
+              {' '}held-out questions. A blind human annotator agreed with the LLM judge on {humanAudit.rows[2].agree}% of outcomes
+              (κ = {humanAudit.rows[2].kappa}, {humanAudit.rows[2].n} pairs; Table 15).
+            </p>
+          </li>
           <li>
             <h3>The reject-option rule on modern backbones, 2026</h3>
             <p class="small">
@@ -298,18 +308,9 @@ const structuredData = graph([
             </p>
             <ul class="plinks"><li><a href="https://github.com/osu-cvl/calibration">Code</a></li></ul>
           </li>
-          <li class="more__preprint">
-            <p class="small">
-              <span class="st pre">Preprint, not peer-reviewed</span>{' '}
-              <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>
-              (arXiv, 2026; first author): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')}
-              {' '}held-out questions. A blind human annotator agreed with the LLM judge on {humanAudit.rows[2].agree}% of outcomes
-              (κ = {humanAudit.rows[2].kappa}, {humanAudit.rows[2].n} pairs; Table 15).
-            </p>
-          </li>
+
         </ul>
       </section>
-    </div>
 
     <section class="plate contact" id="contact" aria-labelledby="contact-title">
       <div>
@@ -415,6 +416,37 @@ const structuredData = graph([
     height: 7px;
     background: var(--ink);
     flex: none;
+  }
+
+  .intro__tools {
+    font-size: 14.5px;
+    color: var(--ink-2);
+    max-width: 62ch;
+  }
+
+  .intro__tools b {
+    color: var(--ink);
+  }
+
+  .col-stack {
+    display: grid;
+    gap: 1px;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .col-stack > .plate {
+    height: 100%;
+  }
+
+  @media (min-width: 1000px) {
+    .more-plate .more {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 40px;
+    }
+    .more-plate .more > li:nth-child(2) {
+      border-top: 2px solid var(--rule);
+    }
   }
 
   .intro__now {

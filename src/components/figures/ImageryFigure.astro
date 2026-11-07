@@ -58,13 +58,13 @@ const live = {
     <span class="big">{pct(imagery.ic)}</span>
     <span class="take-t">
       of the time, the best of {imagery.families} model families finds a fixed translation more likely next to the image it
-      describes than next to the wrong one. A model that ignored images would score 50%.
+      describes than next to the wrong one. 50% would be a random preference.
     </span>
   </p>
 
   <p class="q">
     ImageCoMMuTE holds the translation fixed and swaps only the image, so any change in the model’s score comes from the
-    image.
+    image swap.
   </p>
 
   <div class="probe">
@@ -188,10 +188,6 @@ const live = {
   </p>
   </More>
 
-  <ul class="status">
-    <li class="st">Peer-reviewed, WMT 2024</li>
-    {!onPaperPage && <li class="st plain"><a class="paper-link" href={imagery.page}>Paper page</a></li>}
-  </ul>
 
   <figcaption>
     <b>Fig. {figNo}.</b> Top: the probe, drawn with the paper’s own example; the shapes stand in for the photos, and the
@@ -241,18 +237,16 @@ const live = {
   }
 
   .more {
-    display: grid;
-    gap: 14px;
+    display: block;
+  }
+
+  .more > * + * {
+    margin-top: 14px;
   }
 
   details.more {
-    display: block;
     border-top: 1px solid var(--grid);
     padding-top: 4px;
-  }
-
-  details.more[open] > :not(summary) {
-    margin-top: 14px;
   }
 
   .more > summary {
@@ -390,6 +384,7 @@ const live = {
 
   .img-l {
     display: grid;
+    white-space: nowrap;
     font-size: 13px;
     font-weight: 600;
     line-height: 1.25;

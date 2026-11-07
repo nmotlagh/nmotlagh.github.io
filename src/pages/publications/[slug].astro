@@ -59,7 +59,7 @@ const structuredData = graph([
   publicationNode(pub),
   breadcrumbNode([
     { name: 'Home', url: `${SITE_URL}/` },
-    { name: 'Research', url: `${SITE_URL}/publications/` },
+    { name: 'Papers', url: `${SITE_URL}/publications/` },
     { name: data.title, url: `${SITE_URL}/publications/${id}/` },
   ]),
 ]);
@@ -68,7 +68,7 @@ const structuredData = graph([
 <BaseLayout title={data.title} description={preprint ? `Preprint, not peer-reviewed. ${data.tldr}` : data.tldr} structuredData={structuredData}>
   <div class="wall">
     <header class="plate page-head paper-head">
-      <a class="backlink" href={`${base}publications/`}><span aria-hidden="true">←</span>&nbsp;Research</a>
+      <a class="backlink" href={`${base}publications/`}><span aria-hidden="true">←</span>&nbsp;Papers</a>
       {preprint && <p class="pre-flag"><span class="st pre">Preprint, not peer-reviewed</span></p>}
       <ul class="status">
         {statusMarks(pub).filter((m) => !(preprint && m.kind === 'pre')).map((m) => <li class={markClass(m)}>{m.label}</li>)}
