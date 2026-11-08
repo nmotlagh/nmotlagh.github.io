@@ -56,7 +56,13 @@ export const currentRole = {
     'Develop synthetic question-answer datasets from domain-specific documents and train QA models.',
     'Own the full pipeline from data generation through training and evaluation, using Slurm in high-performance computing environments.',
   ],
+  /** How the QA models are evaluated, at the method level (Nick, 2026-11-08). No SME review: never claim one. */
+  evaluation: 'qualitative review of their outputs and quantitative scoring by automatic LLM judges',
 };
+
+/** The evaluation method as a sentence: 'I' for pages, 'He' for machine-readable files, '' for resume-style scope lists. */
+export const evaluationSentence = (voice: 'I' | 'He' | '') =>
+  `${voice === 'I' ? 'I evaluate' : voice === 'He' ? 'He evaluates' : 'Evaluate'} the QA models with ${currentRole.evaluation}.`;
 
 /** Tools named in the resume and about.mdx. */
 export const stack = ['Python', 'PyTorch', 'Hugging Face Transformers', 'LoRA fine-tuning', 'vLLM', 'FAISS', 'Slurm', 'Singularity'];

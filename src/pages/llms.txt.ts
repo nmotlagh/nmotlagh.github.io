@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { SITE_URL, agentNote, links, person } from '../data/site';
-import { currentRole } from '../data/home';
+import { currentRole, evaluationSentence } from '../data/home';
 import {
   careerData,
   isPeerReviewed,
@@ -36,7 +36,7 @@ Profile reviewed ${person.updated}.
 - Location: Based in ${person.location}. ${person.relocation}.
 - Work authorization: ${person.citizenship}; ${person.sponsorship.toLowerCase()}.
 - Contact: ${person.email} · Resume: ${SITE_URL}/resume.pdf
-- Current role: ${currentRole.title}, ${currentRole.org}, supporting the Air Force Research Laboratory (Dayton, Ohio), May 2025 to present. ${currentRole.bullets.join(' ')}
+- Current role: ${currentRole.title}, ${currentRole.org}, supporting the Air Force Research Laboratory (Dayton, Ohio), May 2025 to present. ${currentRole.bullets.join(' ')} ${evaluationSentence('He')}
 - Education: ${education.map((item) => `${item.degree} ${item.field}, ${item.institution} (${item.timeframe})`).join('; ')}
 
 ## Peer-reviewed papers (first author on all)

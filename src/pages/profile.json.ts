@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { SITE_URL, absoluteUrl, faq, knowsAbout, links, person } from '../data/site';
-import { currentRole, rules, stack } from '../data/home';
+import { currentRole, evaluationSentence, rules, stack } from '../data/home';
 import {
   arxivId,
   careerData,
@@ -41,7 +41,7 @@ export const GET: APIRoute = async () => {
       context: 'Supporting the Air Force Research Laboratory',
       location: 'Dayton, Ohio',
       since: '2025-05',
-      scope: [...currentRole.bullets],
+      scope: [...currentRole.bullets, evaluationSentence('')],
     },
     availability: {
       status: person.availability,

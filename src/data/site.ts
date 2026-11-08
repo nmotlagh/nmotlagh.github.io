@@ -4,6 +4,8 @@
  * drift apart.
  */
 
+import { evaluationSentence } from './home';
+
 export const SITE_URL = 'https://nmotlagh.github.io';
 
 export const person = {
@@ -140,7 +142,7 @@ export const faq: { question: string; answer: string }[] = [
   },
   {
     question: 'Where does he work now?',
-    answer: `He has been a ${person.jobTitle} at ${person.employer}, supporting the Air Force Research Laboratory in Dayton, Ohio, since May 2025. He develops synthetic question-answer datasets from domain-specific documents and trains QA models, and owns the full pipeline from data generation through training and evaluation, using Slurm in high-performance computing environments.`,
+    answer: `He has been a ${person.jobTitle} at ${person.employer}, supporting the Air Force Research Laboratory in Dayton, Ohio, since May 2025. He develops synthetic question-answer datasets from domain-specific documents and trains QA models, and owns the full pipeline from data generation through training and evaluation, using Slurm in high-performance computing environments. ${evaluationSentence('He')}`,
   },
   {
     question: 'How can I get in touch?',

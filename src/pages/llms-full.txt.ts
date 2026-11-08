@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getEntry } from 'astro:content';
 import { SITE_URL, absoluteUrl, agentNote, faq, links, listAnd, person } from '../data/site';
-import { currentRole, rules, stack } from '../data/home';
+import { currentRole, evaluationSentence, rules, stack } from '../data/home';
 import { findings, humanAudit, judgeAgreement, rejectOption, returnOrRevise, setups, table1 } from '../data/paper-figures';
 import {
   careerData,
@@ -104,7 +104,7 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}`);
 
 - When should a model decline to answer? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The homepage has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
 - Does a model use the evidence it is given? ImageCoMMuTE (WMT 2024) asks whether a multimodal translation model uses the image: it holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's scores.
-- Models for specialized domains: at ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents and trains QA models.
+- Models for specialized domains: at ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents and trains QA models. ${evaluationSentence('He')}
 
 Return or Revise? (arXiv:2609.30087), on when revising a retrieval-augmented answer helps or hurts, is a preprint, not peer-reviewed. It is listed after the peer-reviewed papers below.`);
 
@@ -117,6 +117,7 @@ ${rules.map((rule) => `- ${rule.rule} ${rule.detail} Evidence: ${rule.evidence.l
 ${currentRole.title}, ${currentRole.org}. ${currentRole.context.replace(/ · /g, '; ')}.
 
 ${currentRole.bullets.map((item) => `- ${item}`).join('\n')}
+- ${evaluationSentence('')}
 
 Tools: ${stack.join(', ')}.`);
 

@@ -5,7 +5,7 @@ import ImageryFigure from '../components/figures/ImageryFigure.astro';
 import { getCollection, getEntry } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { links, person } from '../data/site';
-import { currentRole, rules, stack } from '../data/home';
+import { currentRole, evaluationSentence, rules, stack } from '../data/home';
 import { humanAudit, imagery, rejectOption, returnOrRevise } from '../data/paper-figures';
 import { PERSON_ID, WEBSITE_ID, artifactNode, graph, personNode, publicationNode, websiteNode } from '../utils/schema';
 
@@ -228,6 +228,7 @@ const structuredData = graph([
           <ul class="role__list">
             {currentRole.bullets.map((bullet) => <li>{bullet}</li>)}
           </ul>
+          <p class="small">{evaluationSentence('I')}</p>
         </div>
         <div class="stack">
           <h3>Tools I use</h3>
