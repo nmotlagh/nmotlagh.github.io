@@ -32,12 +32,12 @@ export const person = {
   relocation: 'Open to relocating',
   /** No preferred destinations; relocation is open. */
   targetLocations: [],
-  /** Nick's choice, 2026-11-06: these three, in model evaluation. */
+  /** Nick's choice: these three titles (2026-11-06), with no field attached (2026-11-08). */
   seeking: ['Research Scientist', 'Research Engineer', 'Member of Technical Staff'],
   /** Short forms for tight UI. Same order as seeking. */
   seekingShort: ['Research Scientist', 'Research Engineer', 'Member of Technical Staff'],
-  /** The one-line role focus shown on the homepage and the About page. */
-  focus: 'Research scientist, research engineer and member-of-technical-staff roles in model evaluation',
+  /** The roles line, Nick's exact words (2026-11-08). Callers add the closing period. */
+  focus: 'Open to research scientist, research engineer and member-of-technical-staff roles',
 } as const;
 
 /** Resolve a site link ("/path/", "#anchor" on the homepage, or a full URL) to an absolute URL. */
@@ -108,7 +108,7 @@ export const faq: { question: string; answer: string }[] = [
   },
   {
     question: 'What roles and locations is he looking for?',
-    answer: `${person.availability}. ${person.focus}. Titles he is open to: ${listAnd(person.seeking)}. He is based in Columbus, Ohio, and is open to relocating.`,
+    answer: `${person.availability}. ${person.focus}. He is based in Columbus, Ohio, and is open to relocating.`,
   },
   {
     question: 'Does he need visa sponsorship?',

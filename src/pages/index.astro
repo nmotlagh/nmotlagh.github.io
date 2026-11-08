@@ -91,9 +91,7 @@ const structuredData = graph([
         <p class="intro__status">
           <b>Available now.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to relocating.
         </p>
-        <p class="intro__focus">
-          Looking for {person.focus.charAt(0).toLowerCase() + person.focus.slice(1)}.
-        </p>
+        <p class="intro__focus">{person.focus}.</p>
         <ul class="tlinks" aria-label="Contact and profiles">
           <li><a href={links.email} data-analytics-event="Email">Email</a></li>
           <li><a href={resumeHref} data-analytics-event="Resume">Resume (PDF)</a></li>
@@ -316,8 +314,7 @@ const structuredData = graph([
       <div>
         <h2 id="contact-title">Get in touch</h2>
         <p class="muted">
-          Hiring for research engineering or research science in model evaluation? Email is the fastest way to
-          reach me.
+          Hiring for research science or research engineering? Email is the fastest way to reach me.
         </p>
         <a class="contact__mail" href={links.email} data-analytics-event="Email">{person.email}</a>
         <ul class="plinks">

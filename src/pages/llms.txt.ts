@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { SITE_URL, agentNote, links, listAnd, person } from '../data/site';
+import { SITE_URL, agentNote, links, person } from '../data/site';
 import { currentRole } from '../data/home';
 import {
   careerData,
@@ -32,7 +32,7 @@ Machine learning researcher and engineer. ${person.education}, ${person.institut
 Profile reviewed ${person.updated}.
 
 - Availability: ${person.availability}.
-- Roles: ${person.focus}. Titles he is open to: ${listAnd(person.seeking)}.
+- Roles: ${person.focus}.
 - Location: Based in ${person.location}. ${person.relocation}.
 - Work authorization: ${person.citizenship}; ${person.sponsorship.toLowerCase()}.
 - Contact: ${person.email} · Resume: ${SITE_URL}/resume.pdf

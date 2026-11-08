@@ -91,7 +91,7 @@ Source: ${SITE_URL}/ · Profile reviewed ${person.updated}
 
 ${person.description}
 
-- Availability: ${person.availability}. ${person.focus}. Titles he is open to: ${listAnd(person.seeking)}.
+- Availability: ${person.availability}. ${person.focus}.
 - Location: Based in ${person.location}. ${person.relocation}.
 - Work authorization: ${person.citizenship}; ${person.sponsorship.toLowerCase()}.
 - Contact: ${person.email} · Resume: ${SITE_URL}/resume.pdf · Scholar: ${links.scholar} · GitHub: ${links.github}`);
