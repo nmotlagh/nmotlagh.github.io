@@ -14,12 +14,12 @@ export const person = {
   jobTitle: 'Computer Engineer II',
   employer: 'DCS Corp',
   education: 'PhD in Computer Science and Engineering',
-  updated: '2026-11-06',
+  updated: '2026-11-08',
   /** The pitch line on the homepage and in machine-readable profiles. */
-  /** Nick chose this line on 2026-11-06. */
-  pitch: 'I work on how to evaluate models in domain-specific settings, and on when a model should decline to answer.',
-  headline: 'Machine learning researcher: evaluating models in domain-specific settings, and when a model should decline to answer.',
-  description: 'Nick Kashani Motlagh, PhD (Ohio State, 2026). Machine learning researcher working on when a model should answer and how to measure it: reject-option classification (Springer Best Paper Award, ISVC 2022; Machine Vision and Applications 2025) and ImageCoMMuTE, a metric that tests whether a translation model uses the image (WMT 2024). Four first-author peer-reviewed papers. Available now; U.S. citizen; open to relocating.',
+  /** Nick approved this line on 2026-11-08; it replaces the 2026-11-06 line. */
+  pitch: 'I train and evaluate models for specialized domains, and study when a model should decline to answer.',
+  headline: 'Machine learning researcher who trains and evaluates models for specialized domains and studies when a model should decline to answer.',
+  description: 'Nick Kashani Motlagh, PhD (Ohio State, 2026). I train and evaluate models for specialized domains, and study when a model should decline to answer. Peer-reviewed work on reject-option classification (Springer Best Paper Award, ISVC 2022; Machine Vision and Applications 2025) and on whether a translation model uses the image (WMT 2024). Four first-author peer-reviewed papers. Available now; U.S. citizen; open to relocating.',
   institution: 'The Ohio State University',
   institutionUrl: 'https://www.osu.edu/',
   lab: 'Computer Vision Lab',
@@ -104,7 +104,7 @@ export const knowsAbout = [
 export const faq: { question: string; answer: string }[] = [
   {
     question: 'What does Nick work on?',
-    answer: `In his words: “${person.pitch}” Two lines of peer-reviewed work show it. A reject-option rule learns, from held-out data, when a classifier should decline to answer (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025). ImageCoMMuTE tests whether a multimodal translation model uses the image, by holding a candidate translation fixed and swapping the image (WMT 2024). At ${person.employer} he develops synthetic question-answer datasets from domain-specific documents and trains QA models.`,
+    answer: `In his words: “${person.pitch}” In peer-reviewed work, a reject-option rule learns, from held-out data, when a classifier should decline to answer (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025). ImageCoMMuTE tests whether a multimodal translation model uses the image, by holding a candidate translation fixed and swapping the image (WMT 2024). At ${person.employer} he develops synthetic question-answer datasets from domain-specific documents and trains QA models.`,
   },
   {
     question: 'What roles and locations is he looking for?',
