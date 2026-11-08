@@ -35,7 +35,7 @@ const paperNumbers: Record<string, string[]> = {
     `Judge audit: ${returnOrRevise.primaryJudge} and ${returnOrRevise.secondJudge} agree on ${judgeAgreement.perAnswer} of answers (κ = ${judgeAgreement.perAnswerKappa}) (App. A.9, Table 14). Harm is the least stable outcome: ${judgeAgreement.harmRetained} of primary-judge harms stay harms under the second judge, against ${judgeAgreement.unrecoveredRetained} of unrecovered cases (§5.5).`,
     `One blind, non-author annotator labelled ${count(humanAudit.answers)} answers from ${count(humanAudit.pairs)} test pairs. Agreement with the primary judge: ${humanAudit.rows.map((row) => `${row.label.toLowerCase()} ${row.agree}% (κ = ${row.kappa}, n = ${row.n})`).join('; ')} (App. A.10, Table 15).`,
     `Limits stated in the paper: ${findings.seedsCaveat} ${findings.annotatorCaveat}`,
-    'Code and artifacts will not be released.',
+    'The paper was cleared for public release; the code has not been through that approval yet.',
   ],
 };
 

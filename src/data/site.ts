@@ -126,7 +126,7 @@ export const faq: { question: string; answer: string }[] = [
   },
   {
     question: 'Is Return or Revise? peer-reviewed?',
-    answer: 'No. It is a public arXiv preprint (arXiv:2609.30087, v1 September 24, 2026), not peer-reviewed. It evaluates when revising a retrieval-augmented answer repairs a wrong draft and when it harms a right one, on 25,870 held-out questions (NQ-Open, TriviaQA, PopQA). Code and artifacts will not be released.',
+    answer: 'No. It is a public arXiv preprint (arXiv:2609.30087, v1 September 24, 2026), not peer-reviewed. It evaluates when revising a retrieval-augmented answer repairs a wrong draft and when it harms a right one, on 25,870 held-out questions (NQ-Open, TriviaQA, PopQA). The paper was cleared for public release; the code has not been through that approval yet.',
   },
   {
     question: 'What public code is there?',
