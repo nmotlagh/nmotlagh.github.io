@@ -64,8 +64,8 @@ function mount(root: HTMLElement) {
   const note = q('note')!;
   const reset = q<HTMLButtonElement>('reset')!;
   const live = q('live')!;
-  const curveBox = q('curve')!;
-  const strip = q('strip')!;
+  const curveBox = q('curve');
+  const strip = q('strip');
   const coin = q('coin');
   const coinTxt = q('coin-text');
   const wall = q('wall');
@@ -110,15 +110,17 @@ function mount(root: HTMLElement) {
     reset.hidden = tx.atLearned;
     for (const o of outs) o.textContent = tx[o.dataset.out as 'cov'];
 
-    const cw = Math.max(240, Math.round(curveBox.clientWidth));
-    curveBox.innerHTML = curveSvg(cw, M.curve, s, L, delta);
-    curveBox.setAttribute('aria-label', curveLabel(s, L, D.test.right.length / s.total));
+    if (curveBox) {
+      const cw = Math.max(240, Math.round(curveBox.clientWidth));
+      curveBox.innerHTML = curveSvg(cw, M.curve, s, L, delta);
+      curveBox.setAttribute('aria-label', curveLabel(s, L, D.test.right.length / s.total));
+    }
 
     const S = D.sample;
     const k = countAtMost(S.score, t);
     if (k !== stripK) {
       stripK = k;
-      strip.innerHTML = stripHtml(sprite, S, D.classes, k);
+      if (strip) strip.innerHTML = stripHtml(sprite, S, D.classes, k);
       if (wall) {
         const g = wallCut(k, S.cols, Math.ceil(S.score.length / S.cols));
         const set = (name: string, pts: string) => wall.querySelector(`[data-af="${name}"]`)?.setAttribute('points', pts);
@@ -326,7 +328,7 @@ function mount(root: HTMLElement) {
   const tOfFrac = (f: number) => XMIN + f * (XMAX - XMIN);
   drag(hist, (e) => tOfFrac(xFrac(hist, e)));
   drag(track, (e) => tOfFrac(xFrac(track, e)));
-  drag(curveBox, (e) => {
+  if (curveBox) drag(curveBox, (e) => {
     if (!M) return null;
     const g = curveGeom(Math.max(240, Math.round(curveBox.clientWidth)));
     return thresholdAtCoverage(M.curve, xFrac(curveBox, e, g.m.l, g.m.r));

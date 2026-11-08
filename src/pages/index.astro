@@ -6,7 +6,7 @@ import { getCollection, getEntry } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { links, person } from '../data/site';
 import { currentRole, evaluationSentence, rules, stack } from '../data/home';
-import { humanAudit, imagery, rejectOption, returnOrRevise } from '../data/paper-figures';
+import { imagery, rejectOption, returnOrRevise } from '../data/paper-figures';
 import { PERSON_ID, WEBSITE_ID, artifactNode, graph, personNode, publicationNode, websiteNode } from '../utils/schema';
 
 const base = import.meta.env.BASE_URL;
@@ -46,7 +46,6 @@ const venueLine: Record<string, string> = {
 const isvc = byId.get('learning-when-to-say-i-dont-know');
 const mva = byId.get('naturally-constrained-reject-option-classification');
 const wmt = byId.get('assessing-imagery-in-multimodal-mt');
-const sat = byId.get('framework-for-semi-automatic-collection');
 const doiHref = (entry?: CollectionEntry<'publications'>) =>
   entry?.data.doi ? `https://doi.org/${entry.data.doi}` : entry?.data.external;
 
@@ -110,6 +109,10 @@ const structuredData = graph([
             </li>
           ))}
         </ol>
+        <p class="intro__pre">
+          <span class="st pre">Preprint, not peer-reviewed</span>{' '}
+          <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a> (arXiv, 2026)
+        </p>
         <p class="plinks">
           <a href={`${base}publications/`}>All publications and code</a>
         </p>
@@ -261,56 +264,6 @@ const structuredData = graph([
       </div>
     </div>
 
-      <section class="plate more-plate" id="more" aria-labelledby="more-title">
-        <h2 id="more-title" class="plate-title">More work</h2>
-        <ul class="more">
-          <li class="more__preprint">
-            <p class="small">
-              <span class="st pre">Preprint, not peer-reviewed</span>{' '}
-              <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a>
-              (arXiv, 2026; first author): when revising a RAG answer helps, on {returnOrRevise.questions.toLocaleString('en-US')}
-              {' '}held-out questions. A blind human annotator agreed with the LLM judge on {humanAudit.rows[2].agree}% of outcomes
-              (κ = {humanAudit.rows[2].kappa}, {humanAudit.rows[2].n} pairs; Table 15).
-            </p>
-          </li>
-          <li>
-            <h3>The reject-option rule on modern backbones, 2026</h3>
-            <p class="small">
-              Linear probes on {rejectOption.rerun.backbones} frozen backbones (DINOv2 ViT-S/14 and ViT-B/14, DINOv3
-              ViT-S/16, SigLIP 2 ViT-B/16) and a fast NumPy version of the rule, checked against the reference by
-              {' '}{rejectOption.rerun.parityTests} parity tests. The live figure runs on the first backbone.
-            </p>
-            <ul class="status"><li class="st code">Public code, not peer-reviewed</li></ul>
-            <ul class="plinks"><li><a href={rejectOption.rerunCode}>Code</a></li></ul>
-          </li>
-          {sat && (
-            <li>
-              <h3><a href={paperHref(sat.id)}>Temporal satellite imagery collection</a></h3>
-              <p class="small">
-                I built an OpenStreetMap-guided Python pipeline that finds candidate construction-site regions and downloads
-                imagery of each over time (ICCV 2021 Workshop, first author). Rebuilt in 2026 as one package with
-                swappable history and imagery backends and a 410-test suite.
-              </p>
-              <ul class="status"><li class="st">Peer-reviewed workshop</li><li class="st code">Public code</li></ul>
-              <ul class="plinks">
-                {sat.data.pdf && <li><a href={sat.data.pdf}>Paper (PDF)</a></li>}
-                {sat.data.code && <li><a href={sat.data.code}>Original code</a></li>}
-                <li><a href="https://github.com/nmotlagh/Construction-Site-Satellite-Imagery-Collection">2026 rebuild</a></li>
-              </ul>
-            </li>
-          )}
-          <li>
-            <h3>Model calibration utilities</h3>
-            <p class="small">
-              PyTorch utilities for histogram binning and global and class-wise temperature scaling, with
-              expected-calibration-error summaries and calibration plots.
-            </p>
-            <ul class="plinks"><li><a href="https://github.com/osu-cvl/calibration">Code</a></li></ul>
-          </li>
-
-        </ul>
-      </section>
-
     <section class="plate contact" id="contact" aria-labelledby="contact-title">
       <div>
         <h2 id="contact-title">Get in touch</h2>
@@ -437,16 +390,6 @@ const structuredData = graph([
     height: 100%;
   }
 
-  @media (min-width: 1000px) {
-    .more-plate .more {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 40px;
-    }
-    .more-plate .more > li:nth-child(2) {
-      border-top: 2px solid var(--rule);
-    }
-  }
-
   .intro__now {
     font-size: 15.5px;
     max-width: 62ch;
@@ -516,6 +459,17 @@ const structuredData = graph([
   .intro__papers li span {
     font-size: 14px;
     color: var(--ink-2);
+  }
+
+  .intro__pre {
+    font-size: 14px;
+    line-height: 1.4;
+    border-top: 1px solid var(--grid);
+    padding-top: 8px;
+  }
+
+  .intro__pre .st {
+    margin-right: 4px;
   }
 
   /* ---------------------------------------------------- lead plate */
@@ -688,41 +642,6 @@ const structuredData = graph([
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-
-  .more {
-    list-style: none;
-    padding: 0;
-    display: grid;
-  }
-
-  .more > li {
-    display: grid;
-    gap: 6px;
-    padding: 12px 0;
-    border-top: 1px solid var(--grid);
-  }
-
-  .more > li:first-child {
-    border-top: 2px solid var(--rule);
-  }
-
-  .more h3 {
-    font-size: 16px;
-    font-family: var(--sans);
-  }
-
-  .more h3 a {
-    text-decoration: none;
-  }
-
-  .more h3 a:hover {
-    text-decoration: underline;
-  }
-
-  .more__preprint .st {
-    font-size: 14px;
-    margin-right: 4px;
   }
 
   /* ---------------------------------------------------- contact */

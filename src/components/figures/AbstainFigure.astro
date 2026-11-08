@@ -26,8 +26,9 @@ import {
 } from '../../lib/abstain-fig';
 
 interface Props {
-  /** 'home': threshold histogram + δ + readouts + accuracy–coverage curve + nearest images.
-   *  'paper': everything in 'home' plus the 1,000-image wall and the coin-flip test. */
+  /** 'home': threshold histogram + three readouts, with δ and the setup behind a disclosure.
+   *  'paper': everything in 'home' plus the answer-all readout, the accuracy–coverage curve, the
+   *  images nearest the line, the 1,000-image wall and the coin-flip test, all open. */
   variant?: 'home' | 'paper';
   /** Heading level for the figure title; panel titles sit one level below. */
   headingLevel?: 2 | 3;
@@ -51,8 +52,8 @@ const nSample = demo.sample.score.length;
 const f = fracOf(learned);
 const deltaId = (d: number) => `af-d${String(d).slice(2)}`;
 const coinPass = looksLikeCoinFlip(s.declinedRight, s.declined, delta);
-// On the homepage the method's knobs and extra panels sit behind one disclosure;
-// the paper page shows everything.
+// On the homepage the method's one knob and the setup sit behind a disclosure; the
+// curve, the images and the extra panels live on the paper page, which shows everything.
 const More = paper ? 'div' : 'details';
 const pctOf = (v: number) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(v * 100)}%`;
 const baseAcc = demo.test.right.length / nTest;
@@ -136,14 +137,16 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
       <dt>Accuracy on declined</dt>
       <dd><span class="big dec" data-out="rej">{tx.rej}</span><span class="den" data-out="rejDen">{tx.rejDen}</span></dd>
     </div>
-    <div>
-      <dt>If it answered everything</dt>
-      <dd><span class="big" data-out="all">{tx.all}</span><span class="den" data-out="allDen">{tx.allDen}</span></dd>
-    </div>
+    {paper && (
+      <div>
+        <dt>If it answered everything</dt>
+        <dd><span class="big" data-out="all">{tx.all}</span><span class="den" data-out="allDen">{tx.allDen}</span></dd>
+      </div>
+    )}
   </dl>
   <p class="vh" data-af="live" aria-live="polite"></p>
   <More class="af-more" data-af="more">
-  {!paper && <summary>How the line is chosen: the significance level δ, the accuracy–coverage curve, example images</summary>}
+  {!paper && <summary>How the line is chosen: the significance level δ and the setup</summary>}
   <div class="af-controls">
     <fieldset class="seg af-seg">
       <legend>Significance δ</legend>
@@ -162,7 +165,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     δ = .95, only while they are significantly worse than one. Higher δ declines fewer images.
   </p>
 
-
+  {paper && (
   <div class="af-lower">
     <div class="af-panel">
       <Sub class="af-sub">Accuracy against coverage</Sub>
@@ -179,6 +182,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
       <p class="af-pcap">From {nf.format(nSample)} of the test images, 32 × 32 pixels each. Each label is the model’s answer.</p>
     </div>
   </div>
+  )}
 
   {
     paper && (
@@ -215,7 +219,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     <b>Setup.</b> Model: frozen DINOv2 ViT-S/14 with a linear probe, temperature-scaled (T = {demo.temperature}). The
     threshold is learned on {nf.format(nVal)} held-out training images and scored on {nf.format(nTest)} test images: the
     rule keeps declining the least confident predictions only while the declined set is no better than a coin flip at
-    significance δ. One global threshold for all 100 classes; the paper learns one per class. The confidence axis is on a
+    significance δ. One global threshold for all 100 classes; the paper learns one per class.{!paper && <> The accuracy–coverage curve and the images nearest the line are on the <a href={`${import.meta.env.BASE_URL}publications/learning-when-to-say-i-dont-know/#fig-threshold`}>ISVC 2022 paper page</a>.</>} The confidence axis is on a
     log-odds scale in bins 0.25 wide; the last bin also holds the few images above it.{paper ? ' The wall and the image strip use the same 1,000 test images.' : ''}
   </p>
   </More>
@@ -546,6 +550,18 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
 
   .af-readout dt {
     font-weight: 500;
+  }
+
+  /* Three readouts on the homepage: one row at every width. */
+  .af--home .af-readout {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* On a phone two labels wrap; keep the three numbers on one baseline. */
+  @container af (max-width: 520px) {
+    .af--home .af-readout dt {
+      min-height: 2.6em;
+    }
   }
 
   /* -------------------------------------------------------------- panels */
