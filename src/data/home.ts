@@ -42,7 +42,7 @@ export const rules: Rule[] = [
   {
     rule: 'Write the limit down.',
     detail:
-      'The WMT paper says what its metric cannot show: the diagnostics do not by themselves establish generated-translation quality or causal evidence use.',
+      'The WMT paper states its limits: English–French only, five images per set and a single reference translation.',
     evidence: { label: 'WMT 2024', href: `${base}publications/assessing-imagery-in-multimodal-mt/` },
   },
 ];

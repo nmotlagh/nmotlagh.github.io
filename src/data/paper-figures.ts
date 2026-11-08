@@ -181,7 +181,8 @@ export const imagery = {
   ],
   /** Abstract, verbatim. */
   finding: 'models can indeed meaningfully interpret visual information, though they may not leverage it sufficiently in the final decision',
-  caveat: 'These score-based diagnostics do not by themselves establish generated-translation quality or causal evidence use.',
+  /** Limitations section, paraphrased: English-French only; "an extended set of 5 images"; "the default single reference translation". */
+  limits: 'English–French only, five images per set and a single reference translation',
 };
 
 /* ------------------------------------------------------------------------ */
