@@ -102,10 +102,9 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}`);
 
   sections.push(`## Research
 
-Two questions, each backed by peer-reviewed work.
-
 - When should a model decline to answer? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The homepage has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
-- How should a model be evaluated in a domain-specific setting? ImageCoMMuTE (WMT 2024) asks whether a multimodal translation model uses the image: it holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's scores. At ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents and trains QA models.
+- Does a model use the evidence it is given? ImageCoMMuTE (WMT 2024) asks whether a multimodal translation model uses the image: it holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's scores.
+- Models for specialized domains: at ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents and trains QA models.
 
 Return or Revise? (arXiv:2609.30087), on when revising a retrieval-augmented answer helps or hurts, is a preprint, not peer-reviewed. It is listed after the peer-reviewed papers below.`);
 
