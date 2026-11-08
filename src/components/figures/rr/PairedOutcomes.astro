@@ -5,6 +5,7 @@
 import { outcomes } from '../../../data/paper-figures';
 
 interface Props {
+  /** Only used to make element ids unique on the page. */
   figNo: number;
   headingLevel?: 2 | 3;
 }
@@ -24,7 +25,6 @@ const cells = [
 
 <figure class="paired" aria-labelledby={`${uid}-title`}>
   <div class="fig-head">
-    <span class="fig-no">Fig. {figNo}</span>
     <H id={`${uid}-title`}>Four outcomes when one answer is graded twice</H>
   </div>
 
@@ -94,7 +94,7 @@ const cells = [
   </div>
 
   <figcaption>
-    <span class="conceptual">Conceptual</span> <b>Fig. {figNo}.</b> A definition, after Fig. 1 of the preprint. The two
+    <span class="conceptual">Conceptual</span> A definition, after Fig. 1 of the preprint. The two
     diagonal cells are ties. Knowing only whether the draft is right picks a row, not a cell; the decision turns on the
     two outlined cells.
   </figcaption>

@@ -2,6 +2,7 @@
 // ICCV 2021 workshop (LUAI): the collection pipeline as a conceptual diagram.
 // Three stages only, as the paper and its public code describe them; no data.
 interface Props {
+  /** Only used to make element ids unique on the page. */
   figNo: number;
   headingLevel?: 2 | 3;
 }
@@ -18,7 +19,6 @@ const stages = [
 
 <figure class="sat" aria-labelledby={`${uid}-title`}>
   <div class="fig-head">
-    <span class="fig-no">Fig. {figNo}</span>
     <H id={`${uid}-title`}>How do you collect imagery of a place as it changes?</H>
   </div>
 
@@ -52,7 +52,7 @@ const stages = [
   </ol>
 
   <figcaption>
-    <span class="conceptual">Conceptual</span> <b>Fig. {figNo}.</b> The three stages of the public workflow, drawn as line
+    <span class="conceptual">Conceptual</span> The three stages of the public workflow, drawn as line
     art: no imagery or numbers from the dataset. The dashed outline stands for one site polygon; the stacked frames stand
     for the same site at several dates.
   </figcaption>

@@ -89,8 +89,8 @@ const structuredData = graph([
 
     {id === 'learning-when-to-say-i-dont-know' && (
       <>
-        <section class="plate" aria-label="Fig. 1, live figure">
-          <AbstainFigure figNo={1} variant="paper" headingLevel={2} />
+        <section class="plate">
+          <AbstainFigure variant="paper" headingLevel={2} />
         </section>
         <div class="row wide-narrow">
           <section class="plate" aria-labelledby="about-paper">
@@ -112,8 +112,8 @@ const structuredData = graph([
               </table>
             </div>
             <p class="small muted">
-              On CIFAR-100 the same classifier is {rejectOption.cifar100.base}% accurate when it answers every image. Fig. 1
-              runs the rule live on a different model, from the 2026 re-run; its numbers are not the paper’s.
+              On CIFAR-100 the same classifier is {rejectOption.cifar100.base}% accurate when it answers every image. The live
+              figure above runs the rule on a different model, from the 2026 re-run; its numbers are not the paper’s.
             </p>
           </section>
         </div>
@@ -137,7 +137,7 @@ const structuredData = graph([
           </div>
           <p class="small">
             No second live demo here: the same rule runs live on 10,000 CIFAR-100 test images in
-            {' '}<a href={`${rejectOption.isvcPage}#fig-threshold`}>Fig. 1 on the ISVC 2022 page</a>.
+            {' '}<a href={`${rejectOption.isvcPage}#fig-threshold`}>the live figure on the ISVC 2022 page</a>.
           </p>
         </section>
         <section class="plate side" aria-labelledby="about-paper">
@@ -149,7 +149,7 @@ const structuredData = graph([
 
     {id === 'assessing-imagery-in-multimodal-mt' && (
       <div class="row wide-narrow">
-        <section class="plate" aria-label="Fig. 1">
+        <section class="plate">
           <ImageryFigure figNo={1} headingLevel={2} />
         </section>
         <section class="plate side" aria-labelledby="about-paper">
@@ -161,7 +161,7 @@ const structuredData = graph([
 
     {id === 'framework-for-semi-automatic-collection' && (
       <div class="row wide-narrow">
-        <section class="plate" aria-label="Fig. 1">
+        <section class="plate">
           <SatelliteFigure figNo={1} headingLevel={2} />
         </section>
         <section class="plate side" aria-labelledby="about-paper">
@@ -178,7 +178,7 @@ const structuredData = graph([
             <div class="fig-head"><h2 id="about-paper">The question</h2></div>
             <div class="prose body"><Content /></div>
           </section>
-          <section class="plate" aria-label="Fig. 1">
+          <section class="plate">
             <PairedOutcomes figNo={1} headingLevel={2} />
           </section>
         </div>
@@ -219,7 +219,7 @@ const structuredData = graph([
         </section>
 
         <div class="row wide-narrow">
-          <section class="plate" aria-label="Fig. 3">
+          <section class="plate">
             <JudgeRelabel figNo={3} headingLevel={2} />
           </section>
           <section class="plate">

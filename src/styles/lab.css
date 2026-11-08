@@ -502,13 +502,6 @@ hr {
   padding-top: 10px;
 }
 
-.fig-no {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 15px;
-  white-space: nowrap;
-}
-
 .fig-head > h2,
 .fig-head > h3 {
   flex: 1 1 18ch;

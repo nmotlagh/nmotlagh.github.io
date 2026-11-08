@@ -26,15 +26,13 @@ import {
 } from '../../lib/abstain-fig';
 
 interface Props {
-  /** Figure number shown as "Fig. N". */
-  figNo: number;
   /** 'home': threshold histogram + δ + readouts + accuracy–coverage curve + nearest images.
    *  'paper': everything in 'home' plus the 1,000-image wall and the coin-flip test. */
   variant?: 'home' | 'paper';
   /** Heading level for the figure title; panel titles sit one level below. */
   headingLevel?: 2 | 3;
 }
-const { figNo, variant = 'home', headingLevel = 3 } = Astro.props as Props;
+const { variant = 'home', headingLevel = 3 } = Astro.props as Props;
 const Title = `h${headingLevel}` as 'h2' | 'h3';
 const Sub = `h${headingLevel + 1}` as 'h3' | 'h4';
 const paper = variant === 'paper';
@@ -84,7 +82,6 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
   </svg>
 
   <div class="fig-head">
-    <span class="fig-no">Fig. {figNo}</span>
     <Title id="af-title">When should a classifier say “I don’t know”?</Title>
   </div>
 
@@ -224,7 +221,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
   </More>
 
   <figcaption>
-    <b>Fig. {figNo}.</b> The rule from <i>Learning When to Say “I Don’t Know”</i> (ISVC 2022), re-run in 2026 on
+    The rule from <i>Learning When to Say “I Don’t Know”</i> (ISVC 2022), re-run in 2026 on
     {' '}{nf.format(nTest)} real test images from CIFAR-100, a 100-class image benchmark. These are the demo’s numbers, not
     the paper’s.
   </figcaption>

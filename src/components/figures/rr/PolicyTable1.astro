@@ -5,6 +5,7 @@
 import { setups, table1 } from '../../../data/paper-figures';
 
 interface Props {
+  /** Only used to make element ids unique on the page. */
   figNo: number;
   headingLevel?: 2 | 3;
 }
@@ -29,7 +30,6 @@ const rows = setups.map((s) => ({ ...s, ...table1[s.id] }));
 
 <figure class="t1" aria-labelledby={`${uid}-title`}>
   <div class="fig-head">
-    <span class="fig-no">Fig. {figNo}</span>
     <H id={`${uid}-title`}>A learned policy closes part of the gap between always revising and an oracle</H>
   </div>
 
@@ -118,7 +118,7 @@ const rows = setups.map((s) => ({ ...s, ...table1[s.id] }));
   </div>
 
   <figcaption>
-    <b>Fig. {figNo}.</b> Table 1 of the preprint (§5.1–5.2). Repair and harm are the share of questions that revision
+    Table 1 of the preprint (§5.1–5.2). Repair and harm are the share of questions that revision
     turns from wrong to right and from right to wrong. The oracle picks the better branch for every question; its gap over
     always revising equals the harm rate. Gap closed is the policy’s gain over always revising divided by that gap. Policy
     cells are the mean ± SD over three training seeds; † marks the paper’s run-level significance test. The policy is a

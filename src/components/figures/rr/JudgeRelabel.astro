@@ -6,6 +6,7 @@
 import { judgeAgreement, outcomes, returnOrRevise, setups, table14 } from '../../../data/paper-figures';
 
 interface Props {
+  /** Only used to make element ids unique on the page. */
   figNo: number;
   headingLevel?: 2 | 3;
 }
@@ -41,7 +42,6 @@ const panels = setups.map((s) => {
 
 <figure class="judge" id={uid} aria-labelledby={`${uid}-title`} data-judge-figure>
   <div class="fig-head">
-    <span class="fig-no">Fig. {figNo}</span>
     <H id={`${uid}-title`}>Swap the judge: which outcomes hold?</H>
   </div>
 
@@ -112,7 +112,7 @@ const panels = setups.map((s) => {
   </div>
 
   <figcaption>
-    <b>Fig. {figNo}.</b> App. A.9, Table 14 of the preprint (§5.5). Counts are questions. In the paper’s words: “most
+    App. A.9, Table 14 of the preprint (§5.5). Counts are questions. In the paper’s words: “most
     escaping harms become unrecovered, meaning the second judge disputes that the draft was ever correct.”
     {' '}{judgeAgreement.stricter}.
   </figcaption>

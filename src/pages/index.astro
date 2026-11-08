@@ -128,10 +128,10 @@ const structuredData = graph([
 
       <div class="lead__grid">
         <div class="lead__figure">
-          <AbstainFigure figNo={1} variant="home" headingLevel={3} />
+          <AbstainFigure variant="home" headingLevel={3} />
         </div>
 
-        <aside class="lead__side" aria-label="The papers behind Fig. 1">
+        <aside class="lead__side" aria-label="The papers behind the live figure">
           <div class="key">
             <p class="key__label">In the paper</p>
             <div class="key__pair">
@@ -151,7 +151,7 @@ const structuredData = graph([
               </div>
             </div>
             <p class="muted small">
-              Both at δ = .05. Fig. 1 re-runs the rule in 2026 on a newer model with one threshold for all classes (the paper
+              Both at δ = .05. The live figure re-runs the rule in 2026 on a newer model with one threshold for all classes (the paper
               learns one per class); its numbers are the figure’s, not the paper’s.
             </p>
           </div>
@@ -278,7 +278,7 @@ const structuredData = graph([
             <p class="small">
               Linear probes on {rejectOption.rerun.backbones} frozen backbones (DINOv2 ViT-S/14 and ViT-B/14, DINOv3
               ViT-S/16, SigLIP 2 ViT-B/16) and a fast NumPy version of the rule, checked against the reference by
-              {' '}{rejectOption.rerun.parityTests} parity tests. Fig. 1 runs on the first backbone.
+              {' '}{rejectOption.rerun.parityTests} parity tests. The live figure runs on the first backbone.
             </p>
             <ul class="status"><li class="st code">Public code, not peer-reviewed</li></ul>
             <ul class="plinks"><li><a href={rejectOption.rerunCode}>Code</a></li></ul>
