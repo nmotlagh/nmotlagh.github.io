@@ -1,0 +1,984 @@
+/*
+ * Research-lab design system. White plates on a cool grey wall, black ink,
+ * one colour pair for the decision every figure shows: blue = answered,
+ * vermillion = declined (Okabe-Ito, safe for common colour-vision
+ * deficiencies). Solid = right, hatched = wrong, so colour is never the only cue.
+ * Square corners, hairlines, no shadows. See directions/research-lab/STYLE.md.
+ */
+
+:root {
+  --wall: #e6e9ed;
+  --plate: #ffffff;
+  --ink: #0b0c0e;
+  --ink-2: #3d434b;
+  --ink-3: #5f6670;
+  --rule: #0b0c0e;
+  --grid: #d5d9df;
+  --grid-2: #eef0f3;
+  --ans: #0072b2;
+  --ans-ink: #005a8c;
+  --ans-tint: #d6e8f3;
+  --dec: #d55e00;
+  --dec-ink: #a3470a;
+  --dec-tint: #f8e0cc;
+  --focus: #0b0c0e;
+  --todo-bg: #fff1a8;
+  --todo-ink: #1a1a1a;
+  /* Set by <Font> in BaseLayout: self-hosted files plus metric-matched fallbacks. */
+  --sans: var(--font-inter, system-ui, sans-serif);
+  --display: var(--font-inter-tight, var(--font-inter, system-ui, sans-serif));
+  --gut: 16px;
+  --plate-pad-x: 16px;
+  --plate-pad-y: 22px;
+  --measure: 68ch;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --wall: #050607;
+    --plate: #111316;
+    --ink: #f2f3f5;
+    --ink-2: #c4c8ce;
+    --ink-3: #b3b8bf;
+    --rule: #f2f3f5;
+    --grid: #2c3036;
+    --grid-2: #1b1e22;
+    --ans: #56b4e9;
+    --ans-ink: #7cc6f0;
+    --ans-tint: #163447;
+    --dec: #e69f00;
+    --dec-ink: #f0b43a;
+    --dec-tint: #3d2c0d;
+    --focus: #f2f3f5;
+    --todo-bg: #5a4d00;
+    --todo-ink: #fff6c2;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --wall: #050607;
+  --plate: #111316;
+  --ink: #f2f3f5;
+  --ink-2: #c4c8ce;
+  --ink-3: #b3b8bf;
+  --rule: #f2f3f5;
+  --grid: #2c3036;
+  --grid-2: #1b1e22;
+  --ans: #56b4e9;
+  --ans-ink: #7cc6f0;
+  --ans-tint: #163447;
+  --dec: #e69f00;
+  --dec-ink: #f0b43a;
+  --dec-tint: #3d2c0d;
+  --focus: #f2f3f5;
+  --todo-bg: #5a4d00;
+  --todo-ink: #fff6c2;
+  color-scheme: dark;
+}
+
+@media (min-width: 720px) {
+  :root {
+    --gut: 24px;
+    --plate-pad-x: 32px;
+    --plate-pad-y: 30px;
+  }
+}
+
+/* Arial (or a metric-compatible clone) scaled to Inter's metrics, so text barely
+ * moves if Inter arrives after first paint. Values as used by next/font for Inter. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica');
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+
+/* ------------------------------------------------------------------ base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--wall);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--wall);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--sans);
+  font-feature-settings: 'cv11' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--display);
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: balance;
+  scroll-margin-top: 24px;
+}
+
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 17px;
+}
+
+@media (min-width: 720px) {
+  h1 {
+    font-size: 34px;
+  }
+  h2 {
+    font-size: 24px;
+  }
+  h3 {
+    font-size: 18px;
+  }
+}
+
+p,
+ul,
+ol,
+dl,
+figure,
+blockquote {
+  margin: 0;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The skip link moves focus to <main>; don't ring the whole page. */
+main:focus {
+  outline: none;
+}
+
+::selection {
+  background: var(--ans-tint);
+  color: var(--ink);
+}
+
+em {
+  font-style: italic;
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+code,
+kbd {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--grid);
+  margin: 0;
+}
+
+/* -------------------------------------------------------------- helpers */
+
+.vh {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gut);
+  top: -100px;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--plate);
+  padding: 10px 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+/* Something only Nick can supply. Visible on purpose until it is resolved. */
+.todo {
+  background: var(--todo-bg);
+  color: var(--todo-ink);
+  padding: 0 3px;
+  font-size: 0.86em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.small {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.prose {
+  max-width: var(--measure);
+  display: grid;
+  gap: 14px;
+}
+
+.prose p,
+.prose li {
+  overflow-wrap: break-word;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+
+.prose h2 {
+  margin-top: 14px;
+}
+
+.prose h3 {
+  margin-top: 8px;
+}
+
+/* ---------------------------------------------------------- the wall */
+
+.wall {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.wall {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+@media (min-width: 720px) {
+  .wall {
+    padding: 0 max(var(--gut), env(safe-area-inset-right)) var(--gut) max(var(--gut), env(safe-area-inset-left));
+  }
+}
+
+.row {
+  display: grid;
+  gap: 1px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1000px) {
+  .row.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .row.wide-narrow {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .row.narrow-wide {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.plate {
+  background: var(--plate);
+  padding: var(--plate-pad-y) var(--plate-pad-x) calc(var(--plate-pad-y) + 4px);
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+
+/* ------------------------------------------------------ site header */
+
+.site-header {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 56px;
+  flex-wrap: nowrap;
+}
+
+.site-header__name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15.5px;
+  text-decoration: none;
+  display: block;
+  line-height: 44px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-header__name:hover {
+  text-decoration: underline;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0 18px;
+  font-size: 15px;
+}
+
+.site-nav a,
+.site-nav button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 420px) {
+  .site-header {
+    gap: 10px;
+  }
+  .site-header__name {
+    font-size: 14.5px;
+  }
+  .site-nav {
+    gap: 0 11px;
+    font-size: 14.5px;
+  }
+}
+
+.theme-toggle {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.theme-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.theme-toggle--footer {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 559px) {
+  .site-nav .theme-toggle--header {
+    display: none;
+  }
+}
+
+@media (min-width: 560px) {
+  .theme-toggle--footer {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------ site footer */
+
+.site-footer {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px max(var(--gut), env(safe-area-inset-right)) 32px max(var(--gut), env(safe-area-inset-left));
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  font-size: 14px;
+  color: var(--ink-2);
+  display: grid;
+  gap: 10px;
+}
+
+.site-footer nav ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+}
+
+.site-footer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  justify-content: space-between;
+}
+
+/* ------------------------------------------------ figure furniture */
+
+.fig-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  border-top: 2px solid var(--rule);
+  padding-top: 10px;
+}
+
+.fig-head > h2,
+.fig-head > h3 {
+  flex: 1 1 18ch;
+}
+
+figcaption,
+.caption {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 80ch;
+}
+
+figcaption b,
+.caption b,
+figcaption strong,
+.caption strong {
+  color: var(--ink);
+}
+
+/* A figure that illustrates an idea rather than plotting data. */
+.conceptual {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px dashed var(--ink);
+  padding: 0 6px;
+  color: var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Swatches. Combine: .sw.ans, .sw.dec, .sw.hatch.ans, .sw.open, .sw.ink */
+.sw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  vertical-align: -1px;
+}
+
+.sw.ink {
+  background: var(--ink);
+}
+
+.sw.ans {
+  background: var(--ans);
+}
+
+.sw.dec {
+  background: var(--dec);
+}
+
+.sw.hatch {
+  background: repeating-linear-gradient(-45deg, var(--ink) 0 1.5px, transparent 1.5px 4px);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.sw.hatch.ans {
+  background: repeating-linear-gradient(-45deg, var(--ans) 0 1.5px, var(--ans-tint) 1.5px 4px);
+  box-shadow: inset 0 0 0 1px var(--ans);
+}
+
+.sw.hatch.dec {
+  background: repeating-linear-gradient(-45deg, var(--dec) 0 1.5px, var(--dec-tint) 1.5px 4px);
+  box-shadow: inset 0 0 0 1px var(--dec);
+}
+
+.sw.open {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.t-ans {
+  color: var(--ans-ink);
+  font-weight: 600;
+}
+
+.t-dec {
+  color: var(--dec-ink);
+  font-weight: 600;
+}
+
+/* Big number with its denominator underneath. */
+.big {
+  display: block;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.big.ans {
+  color: var(--ans-ink);
+}
+
+.big.dec {
+  color: var(--dec-ink);
+}
+
+/* Tabular numerals only where numbers are compared: in Inter they also widen hyphens. */
+.den,
+.readout {
+  font-variant-numeric: tabular-nums;
+}
+
+.den {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--grid);
+  border-top: 1px solid var(--ink);
+  margin: 0;
+}
+
+@media (min-width: 720px) {
+  .readout {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.readout > div {
+  background: var(--plate);
+  padding: 8px 12px 8px 0;
+  min-width: 0;
+}
+
+.readout dt {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
+.readout dd {
+  margin: 2px 0 0;
+}
+
+/* ------------------------------------------------- claim status marks */
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 14px;
+  list-style: none;
+  padding: 0;
+}
+
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+
+/* Filled square: peer-reviewed. */
+.st::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  flex: none;
+  background: var(--ink);
+}
+
+/* Open square: preprint, not peer-reviewed. */
+.st.pre::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* Diamond: public code, not peer-reviewed. */
+.st.code::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  transform: rotate(45deg) scale(0.8);
+}
+
+/* No mark, for plain facts in a status row (an award, a venue). */
+.st.plain::before {
+  display: none;
+}
+
+/* ------------------------------------------------------ link rows */
+
+.plinks,
+.tlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  font-size: 15px;
+  list-style: none;
+  padding: 0;
+}
+
+.tlinks {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.plinks a,
+.tlinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 420px) {
+  .tlinks {
+    gap: 0 14px;
+    font-size: 15px;
+  }
+}
+
+/* Title links (paper and repository names in h3s) get a 44 px hit area on
+ * touch screens without changing the layout. */
+@media (pointer: coarse) {
+  h3 > a,
+  h2 > a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+}
+
+/* Short text links still get a 44 px wide target. */
+.plinks a,
+.tlinks a,
+.site-footer a,
+.theme-toggle--footer {
+  min-width: 44px;
+}
+
+/* ------------------------------------------------------ buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: 500 15px/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--grid-2);
+}
+
+.btn.solid {
+  background: var(--ink);
+  color: var(--plate);
+}
+
+.btn.solid:hover {
+  background: var(--ink-2);
+}
+
+/* Segmented radio group (δ choices and similar). Markup:
+ * <fieldset class="seg"><legend>…</legend><div class="opts">
+ *   <input type="radio" id=… name=…><label for=…>…</label> … </div></fieldset> */
+.seg {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.seg legend {
+  float: left;
+  padding: 0;
+  margin-right: 10px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.seg .opts {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.seg label {
+  min-width: 48px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  margin-left: -1px;
+  border: 1px solid var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.seg label:first-of-type {
+  margin-left: 0;
+}
+
+.seg label:hover {
+  background: var(--grid-2);
+}
+
+.seg input:checked + label {
+  background: var(--ink);
+  color: var(--plate);
+}
+
+.seg input:focus-visible + label {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Native range input styled square. */
+.range {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--ink);
+}
+
+.range::-moz-range-track {
+  height: 2px;
+  background: var(--ink);
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -13px;
+  background: var(--plate);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+}
+
+.range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  background: var(--plate);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+}
+
+.range:focus-visible {
+  outline: none;
+}
+
+.range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.range:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------ data tables */
+
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink-2);
+  padding-bottom: 6px;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  vertical-align: baseline;
+  padding: 8px 14px 8px 0;
+  border-top: 1px solid var(--grid);
+}
+
+.data-table thead th {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  border-top: 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.data-table td.num,
+.data-table th.num {
+  text-align: right;
+}
+
+/* ------------------------------------------------------ page heads */
+
+.page-head {
+  display: grid;
+  gap: 10px;
+}
+
+.page-head .lede {
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+.backlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+@media print {
+  .site-header nav,
+  .theme-toggle,
+  .skip-link {
+    display: none;
+  }
+  body,
+  html {
+    background: #fff;
+  }
+}

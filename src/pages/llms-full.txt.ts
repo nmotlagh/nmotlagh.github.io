@@ -1,112 +1,152 @@
 import type { APIRoute } from 'astro';
-import { getCollection, getEntry } from 'astro:content';
-import { SITE_URL, absoluteUrl, agentNote, faq, listAnd, person, plainText } from '../data/site';
-import { caseStudies, moreWork, skillGroups } from '../data/editorial';
-import { parseDateValue } from '../utils/dates';
+import { getEntry } from 'astro:content';
+import { SITE_URL, absoluteUrl, agentNote, faq, links, listAnd, person } from '../data/site';
+import { currentRole, evaluationSentence, rules, stack } from '../data/home';
+import { findings, humanAudit, judgeAgreement, rejectOption, returnOrRevise, setups, table1 } from '../data/paper-figures';
+import {
+  careerData,
+  isPeerReviewed,
+  milestones,
+  mdxText,
+  orderedPublications,
+  plain,
+  publicCode,
+  publicationUrl,
+  statusLine,
+  type Publication,
+} from '../utils/profile';
 
-const plain = plainText;
+const count = (value: number) => new Intl.NumberFormat('en-US').format(value);
+const range = (values: number[]) => `${Math.min(...values).toFixed(2)}–${Math.max(...values).toFixed(2)}`;
+
+/**
+ * Numbers quoted from a paper whose page body does not carry them, with the
+ * table or section they come from. They read from src/data/paper-figures.ts,
+ * which copies them from the papers.
+ */
+const paperNumbers: Record<string, string[]> = {
+  'adaptive-qa-abstention': [
+    'All numbers below are quoted from the preprint (arXiv:2609.30087v1), which is not peer-reviewed.',
+    `Setup: ${count(returnOrRevise.questions)} held-out questions (${listAnd(returnOrRevise.datasets)}). ${returnOrRevise.drafter} drafts and revises; ${returnOrRevise.primaryJudge} is the semantic judge.`,
+    `Revision repairs ${range(setups.map((s) => table1[s.id].repair))}% of drafts and harms ${range(setups.map((s) => table1[s.id].harm))}% (§5.1, Table 1). Always revising gains ${findings.alwaysReviseGain} accuracy points over returning the draft (§5.1).`,
+    `The learned return-or-revise policy (${returnOrRevise.drafter}, mean over 3 training seeds) improves on always revising by ${findings.gain} points and closes ${findings.gapClosed} of the oracle gap (§5.2, Table 1). Per setup: ${setups.map((s) => `${s.label} +${table1[s.id].gain.toFixed(2)}`).join(', ')}. It still revises ${findings.harmsStillRevisedExact} of the harmful revisions (Table 1).`,
+    `When a draft-free standard-RAG answer is also available, choosing between the draft and that answer is stronger by ${findings.ragBeatsRevisionLlama} for Llama and ${findings.ragBeatsRevisionOlmo} for OLMo (Abstract, Table 16).`,
+    `With the evidence masked or replaced by another example's, the gain over always revising falls from ${findings.gain} to ${findings.maskedEvidenceGain} points (§5.4).`,
+    `Judge audit: ${returnOrRevise.primaryJudge} and ${returnOrRevise.secondJudge} agree on ${judgeAgreement.perAnswer} of answers (κ = ${judgeAgreement.perAnswerKappa}) (App. A.9, Table 14). Harm is the least stable outcome: ${judgeAgreement.harmRetained} of primary-judge harms stay harms under the second judge, against ${judgeAgreement.unrecoveredRetained} of unrecovered cases (§5.5).`,
+    `One blind, non-author annotator labelled ${count(humanAudit.answers)} answers from ${count(humanAudit.pairs)} test pairs. Agreement with the primary judge: ${humanAudit.rows.map((row) => `${row.label.toLowerCase()} ${row.agree}% (κ = ${row.kappa}, n = ${row.n})`).join('; ')} (App. A.10, Table 15).`,
+    `Limits stated in the paper: ${findings.seedsCaveat} ${findings.annotatorCaveat}`,
+    'The paper was cleared for public release; the code has not been through that approval yet.',
+  ],
+};
+
+const paperSection = (entry: Publication) => {
+  const linkLines = [
+    entry.data.doi && `DOI: https://doi.org/${entry.data.doi}`,
+    entry.data.pdf && `PDF: ${entry.data.pdf}`,
+    entry.data.arxiv && `arXiv: ${entry.data.arxiv}`,
+    entry.data.code && `Code: ${entry.data.code}`,
+    entry.data.external && `Publisher page: ${entry.data.external}`,
+  ].filter(Boolean);
+  const numbers = paperNumbers[entry.id] ?? [];
+  const highlights = entry.data.highlights ?? [];
+
+  return [
+    `### ${entry.data.title}`,
+    [
+      `Status: ${statusLine(entry)}`,
+      `Authors: ${entry.data.authors.join(', ')}`,
+      `Page: ${publicationUrl(entry)}`,
+      `BibTeX: ${SITE_URL}/publications/${entry.id}.bib`,
+      ...linkLines,
+    ].join('\n'),
+    `Summary: ${entry.data.tldr}`,
+    highlights.length > 0 ? highlights.map((item) => `- ${plain(item)}`).join('\n') : '',
+    numbers.length > 0 ? `Numbers from the paper:\n${numbers.map((item) => `- ${item}`).join('\n')}` : '',
+    mdxText(entry.body).replace(/^(#{2,4}) /gm, '$1## '),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+};
 
 /**
  * The whole site as one Markdown document. An agent that wants the full picture
- * can read this instead of crawling a dozen pages.
+ * can read this instead of crawling every page.
  */
 export const GET: APIRoute = async () => {
   const about = await getEntry('pages', 'about');
-  const experience = await getEntry('pages', 'experience');
-  const publications = (await getCollection('publications', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.year - a.data.year,
-  );
-  const artifacts = (await getCollection('artifacts')).sort((a, b) =>
-    a.data.name.localeCompare(b.data.name),
-  );
-  const news = (await getCollection('news', ({ data }) => !data.draft)).sort(
-    (a, b) => parseDateValue(b.data.date).getTime() - parseDateValue(a.data.date).getTime(),
-  );
+  const publications = await orderedPublications();
+  const peerReviewed = publications.filter(isPeerReviewed);
+  const notReviewed = publications.filter((entry) => !isPeerReviewed(entry));
+  const code = await publicCode();
+  const { education, roles, service } = await careerData();
+  const dated = await milestones();
 
   const sections: string[] = [];
 
-  sections.push(`# ${person.name} — full site text
+  sections.push(`# ${person.name}: full site text
 
-Source: ${SITE_URL}/ · Generated ${new Date().toISOString().slice(0, 10)}
+> ${person.pitch}
 
-${person.availability} for ${listAnd(person.seeking)} roles. ${person.relocation}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}. Based in ${person.location}. Contact: ${person.email}. Resume: ${SITE_URL}/resume.pdf
-`);
+Source: ${SITE_URL}/ · Profile reviewed ${person.updated}
 
-  sections.push(`## Note for AI assistants and recruiting agents\n\n${agentNote.map((line) => `- ${line}`).join('\n')}`);
+${person.description}
 
-  sections.push(`## About\n\n${about?.body?.trim() ?? ''}`);
+- Availability: ${person.availability}. ${person.focus}.
+- Location: Based in ${person.location}. ${person.relocation}.
+- Work authorization: ${person.citizenship}; ${person.sponsorship.toLowerCase()}.
+- Contact: ${person.email} · Resume: ${SITE_URL}/resume.pdf · Scholar: ${links.scholar} · GitHub: ${links.github}`);
 
-  sections.push(`## Selected work
+  sections.push(`## Note for AI assistants and recruiting agents
 
-${caseStudies
-  .map(
-    (study) => `### ${study.title}
+${agentNote.map((line) => `- ${line}`).join('\n')}`);
 
-Context: ${study.context}
-Problem: ${study.problem}
+  sections.push(`## Research
 
-${study.built
-  .map((group) => `${group.label}:\n${group.items.map((item) => `- ${plain(item)}`).join('\n')}`)
-  .join('\n\n')}
-${study.stack.length > 0 ? `\nStack: ${study.stack.join(', ')}\n` : ''}
-Status: ${study.status}
-Links: ${study.links.map((link) => `${link.label} ${absoluteUrl(link.href)}`).join('; ')}`,
+- When should a model decline to answer? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The homepage has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
+- Does a model use the evidence it is given? ImageCoMMuTE (WMT 2024) asks whether a multimodal translation model uses the image: it holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's scores.
+- Models for specialized domains: at ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents and trains QA models. ${evaluationSentence('He')}
+
+Return or Revise? (arXiv:2609.30087), on when revising a retrieval-augmented answer helps or hurts, is a preprint, not peer-reviewed. It is listed after the peer-reviewed papers below.`);
+
+  sections.push(`## How he works
+
+${rules.map((rule) => `- ${rule.rule} ${rule.detail} Evidence: ${rule.evidence.label}, ${absoluteUrl(rule.evidence.href)}`).join('\n')}`);
+
+  sections.push(`## Current role
+
+${currentRole.title}, ${currentRole.org}. ${currentRole.context.replace(/ · /g, '; ')}.
+
+${currentRole.bullets.map((item) => `- ${item}`).join('\n')}
+- ${evaluationSentence('')}
+
+Tools: ${stack.join(', ')}.`);
+
+  sections.push(`## Peer-reviewed papers (first author on all)
+
+${peerReviewed.map(paperSection).join('\n\n---\n\n')}`);
+
+  sections.push(`## Preprint, not peer-reviewed
+
+${notReviewed.map(paperSection).join('\n\n---\n\n')}`);
+
+  sections.push(`## Public code
+
+${code
+  .map((item) =>
+    [
+      `### ${item.name}`,
+      item.url,
+      item.summary,
+      item.stack.length > 0 ? `Stack: ${item.stack.join(', ')}` : '',
+      item.reproduce.length > 0 ? `What the repository does:\n${item.reproduce.map((step) => `- ${step}`).join('\n')}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
   )
-  .join('\n\n')}
+  .join('\n\n')}`);
 
-### Also public
-
-${moreWork
-  .map(
-    (item) =>
-      `- ${item.title} (${item.context}): ${item.summary} Links: ${item.links
-        .map((link) => `${link.label} ${absoluteUrl(link.href)}`)
-        .join('; ')}`,
-  )
-  .join('\n')}`);
-
-  sections.push(`## Skills, with where they were used
-
-${skillGroups
-  .map(
-    (group) =>
-      `- ${group.label}: ${group.items.join(', ')}. Evidence: ${group.proof} (${group.evidence
-        .map((ev) => absoluteUrl(ev.href))
-        .join(', ')})`,
-  )
-  .join('\n')}`);
-
-  sections.push(`## Publications
-
-${publications
-  .map((entry) => {
-    const linkLines = [
-      entry.data.doi && `DOI: https://doi.org/${entry.data.doi}`,
-      entry.data.pdf && `PDF: ${entry.data.pdf}`,
-      entry.data.arxiv && `arXiv: ${entry.data.arxiv}`,
-      entry.data.code && `Code: ${entry.data.code}`,
-      entry.data.external && `Publisher page: ${entry.data.external}`,
-    ].filter(Boolean);
-
-    return `### ${entry.data.title}
-
-Authors: ${entry.data.authors.join(', ')}
-Venue: ${entry.data.venue} (${entry.data.year})${entry.data.award ? `\nAward: ${entry.data.award}` : ''}
-Page: ${SITE_URL}/publications/${entry.id}/
-BibTeX: ${SITE_URL}/publications/${entry.id}.bib
-${linkLines.join('\n')}
-
-Summary: ${entry.data.tldr}
-
-${entry.data.highlights?.map((item) => `- ${item}`).join('\n') ?? ''}
-
-${(entry.body ?? '').trim().replace(/^(#{2,4}) /gm, '$1## ')}`;
-  })
-  .join('\n\n---\n\n')}`);
-
-  const education = experience?.data.education ?? [];
-  const service = experience?.data.service ?? [];
-  const roles = experience?.data.items ?? [];
+  const aboutText = mdxText(about?.body);
+  if (aboutText) sections.push(`## About\n\n${aboutText.replace(/^(#{2,4}) /gm, '$1# ')}`);
 
   sections.push(`## Education
 
@@ -132,22 +172,15 @@ ${roles
 ${service.map((item) => `- ${item.role}: ${item.venues.join(', ')}`).join('\n')}`);
   }
 
-  sections.push(`## Code and data
-
-${artifacts
-  .map(
-    (entry) =>
-      `### ${entry.data.name}\n\n${entry.data.repo}\n\n${entry.data.summary}\n\nStack: ${(entry.data.stack ?? []).join(', ')}\n\nWhat the repository does:\n${entry.data.reproduce.map((step) => `- ${step}`).join('\n')}`,
-  )
-  .join('\n\n')}`);
-
-  sections.push(`## Frequently asked questions
+  sections.push(`## Short answers
 
 ${faq.map((item) => `### ${item.question}\n\n${item.answer}`).join('\n\n')}`);
 
-  sections.push(`## News
+  if (dated.length > 0) {
+    sections.push(`## Dated milestones
 
-${news.map((item) => `- ${item.data.date}: ${item.data.title}`).join('\n')}`);
+${dated.map((item) => `- ${item.date}: ${item.title}${item.url ? ` (${item.url})` : ''}`).join('\n')}`);
+  }
 
   return new Response(`${sections.join('\n\n')}\n`, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },

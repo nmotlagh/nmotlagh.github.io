@@ -1,5 +1,5 @@
 import type { CollectionEntry } from 'astro:content';
-import { SITE_URL, faq, knowsAbout, links, listAnd, person } from '../data/site';
+import { SITE_URL, knowsAbout, links, listAnd, person } from '../data/site';
 
 /**
  * Structured data is emitted as a single connected @graph rather than a pile of
@@ -40,7 +40,8 @@ export function personNode(educationEntries: EducationEntry[] = []): Json {
     familyName: person.familyName,
     url: `${SITE_URL}/`,
     jobTitle: person.jobTitle,
-    description: `${person.headline} ${person.availability} for ${listAnd(person.seeking)} roles. ${person.relocation}.`,
+    description: person.description,
+    disambiguatingDescription: person.headline,
     email: links.email,
     image: `${SITE_URL}/og-card.png`,
     nationality: { '@type': 'Country', name: 'United States' },
@@ -54,9 +55,10 @@ export function personNode(educationEntries: EducationEntry[] = []): Json {
       },
     },
     worksFor: { '@type': 'Organization', name: person.employer },
-    alumniOf: educationEntries.map((entry) => ({
+    // One node per institution, not one per degree.
+    alumniOf: [...new Set(educationEntries.map((entry) => entry.institution))].map((name) => ({
       '@type': 'CollegeOrUniversity',
-      name: entry.institution,
+      name,
     })),
     hasCredential: educationEntries.map((entry) =>
       compact({
@@ -78,8 +80,8 @@ export function personNode(educationEntries: EducationEntry[] = []): Json {
     },
     seeks: {
       '@type': 'Demand',
-      name: `${person.seeking.join(', ')} roles`,
-      description: `${person.availability}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}. ${person.relocation}.`,
+      name: person.focus,
+      description: `${person.availability}. Titles he is open to: ${listAnd(person.seeking)}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}. ${person.relocation}.`,
     },
     sameAs: [links.github, links.linkedin, links.scholar, links.orcid],
   });
@@ -161,18 +163,6 @@ export function breadcrumbNode(trail: { name: string; url: string }[]): Json {
       position: index + 1,
       name: item.name,
       item: item.url,
-    })),
-  };
-}
-
-export function faqNode(): Json {
-  return {
-    '@type': 'FAQPage',
-    '@id': `${SITE_URL}/faq/#faq`,
-    mainEntity: faq.map((item) => ({
-      '@type': 'Question',
-      name: item.question,
-      acceptedAnswer: { '@type': 'Answer', text: item.answer },
     })),
   };
 }

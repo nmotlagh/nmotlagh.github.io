@@ -1,0 +1,134 @@
+---
+// ICCV 2021 workshop (LUAI): the collection pipeline as a conceptual diagram.
+// Three stages only, as the paper and its public code describe them; no data.
+interface Props {
+  /** Only used to make element ids unique on the page. */
+  figNo: number;
+  headingLevel?: 2 | 3;
+}
+const { figNo, headingLevel = 2 } = Astro.props as Props;
+const H = `h${headingLevel}` as 'h2' | 'h3';
+const uid = `sat-fig-${figNo}`;
+
+const stages = [
+  { name: 'OpenStreetMap polygons', text: 'Extract candidate construction-site regions from OpenStreetMap metadata.' },
+  { name: 'Filtering', text: 'Filter the extracted polygons.' },
+  { name: 'Temporal imagery download', text: 'Download satellite imagery of each remaining site over time.' },
+];
+---
+
+<figure class="sat" aria-labelledby={`${uid}-title`}>
+  <div class="fig-head">
+    <H id={`${uid}-title`}>How do you collect imagery of a place as it changes?</H>
+  </div>
+
+  <ol class="pipe">
+    {stages.map((s, i) => (
+      <li>
+        <span class="ico" aria-hidden="true">
+          {i === 0 && (
+            <svg viewBox="0 0 48 48" focusable="false">
+              <path d="M6 10h36v28H6z" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"></path>
+              <path d="M14 18l12-4 9 9-6 10-13-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"></path>
+            </svg>
+          )}
+          {i === 1 && (
+            <svg viewBox="0 0 48 48" focusable="false">
+              <path d="M8 12h32L28 26v10l-8 4V26z" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+            </svg>
+          )}
+          {i === 2 && (
+            <svg viewBox="0 0 48 48" focusable="false">
+              <path d="M16 6h24v24H16z" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"></path>
+              <path d="M12 11h24v24H12z" fill="var(--plate)" stroke="currentColor" stroke-width="1" opacity=".7"></path>
+              <path d="M8 16h24v24H8z" fill="var(--plate)" stroke="currentColor" stroke-width="1.5"></path>
+              <path d="M13 23l9-3 6 6-4 7-9-2z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2"></path>
+            </svg>
+          )}
+        </span>
+        <span class="txt"><b>{s.name}</b>{s.text}</span>
+      </li>
+    ))}
+  </ol>
+
+  <figcaption>
+    <span class="conceptual">Conceptual</span> The three stages of the public workflow, drawn as line
+    art: no imagery or numbers from the dataset. The dashed outline stands for one site polygon; the stacked frames stand
+    for the same site at several dates.
+  </figcaption>
+</figure>
+
+<style>
+  .sat {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .pipe {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 22px;
+    grid-template-columns: minmax(0, 1fr);
+    counter-reset: none;
+  }
+
+  .pipe li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    border: 1px solid var(--ink);
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .pipe li + li::before {
+    content: '';
+    position: absolute;
+    left: 40px;
+    top: -22px;
+    height: 22px;
+    border-left: 2px solid var(--ink-3);
+  }
+
+  .ico svg {
+    width: 48px;
+    height: 48px;
+    display: block;
+    color: var(--ink);
+  }
+
+  .txt {
+    display: grid;
+    gap: 2px;
+    color: var(--ink-2);
+  }
+
+  .txt b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  @media (min-width: 900px) {
+    .pipe {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .pipe li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pipe li + li::before {
+      left: -22px;
+      top: 50%;
+      width: 22px;
+      height: 0;
+      border-left: 0;
+      border-top: 2px solid var(--ink-3);
+    }
+  }
+</style>

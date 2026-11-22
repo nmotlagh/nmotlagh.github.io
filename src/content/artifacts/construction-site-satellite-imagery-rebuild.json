@@ -1,0 +1,18 @@
+{
+  "name": "Satellite imagery collection, 2026 rebuild",
+  "repo": "https://github.com/nmotlagh/Construction-Site-Satellite-Imagery-Collection",
+  "summary": "The ICCV 2021 workshop pipeline rebuilt in 2026 as one Python package with swappable history and imagery backends and a 410-test suite.",
+  "stack": [
+    "Python",
+    "OpenStreetMap",
+    "remote sensing"
+  ],
+  "reproduce": [
+    "Find the OpenStreetMap construction sites in a region polygon and date window.",
+    "Download temporal imagery of each completed site across its construction period.",
+    "Run the 410-test suite."
+  ],
+  "tiesTo": [
+    "framework-for-semi-automatic-collection"
+  ]
+}

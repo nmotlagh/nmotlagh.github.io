@@ -1,0 +1,612 @@
+---
+// ImageCoMMuTE (WMT 2024): a conceptual diagram of the swap-the-image probe,
+// then the VGAMT numbers exactly as reported in Tables 1–2 of the paper.
+// Fits a half-width plate at 1440 px and a full-width plate at 390 px.
+import { imagery } from '../../data/paper-figures';
+
+interface Props {
+  /** Only used to make element ids unique on the page. */
+  figNo: number;
+  headingLevel?: 2 | 3;
+}
+const { figNo, headingLevel = 3 } = Astro.props as Props;
+const H = `h${headingLevel}` as 'h2' | 'h3';
+const uid = `imagery-fig-${figNo}`;
+const onPaperPage = Astro.url.pathname.replace(/\/?$/, '/') === imagery.page;
+// On the homepage the extra scores sit behind one disclosure; the paper page shows all.
+const More = onPaperPage ? 'div' : 'details';
+
+const pct = (value: number) =>
+  new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 }).format(value / 100);
+
+const scores = [
+  {
+    name: 'ImageCoMMuTE (IC)',
+    value: imagery.ic,
+    gloss: 'Same translation, two images: how often the model finds it more likely next to the image it describes.',
+  },
+  {
+    name: 'TextCoMMuTE (TC)',
+    value: imagery.tc,
+    gloss: 'Same image, two translations: how often the model finds the correct one more likely.',
+  },
+];
+const flips = [
+  {
+    name: 'Favorable flips (IPR)',
+    value: imagery.favorableFlips,
+    gloss: 'Right translation with the real image, wrong one with the blended image.',
+  },
+  {
+    name: 'Unfavorable flips (INR)',
+    value: imagery.unfavorableFlips,
+    gloss: 'Wrong translation with the real image, right one with the blended image.',
+  },
+];
+const live = {
+  match: 'Matching image shown. If the model uses the image, the fixed candidate should be less surprising: lower perplexity.',
+  mis: 'Mismatched image shown. If the model uses the image, the same candidate should be more surprising: higher perplexity.',
+};
+---
+
+<figure class="imagery-figure" id={uid} aria-labelledby={`${uid}-title`} data-imagery-figure>
+  <div class="fig-head">
+    <H id={`${uid}-title`}>Does a translation model use the image?</H>
+  </div>
+
+  <p class="take">
+    <span class="big">{pct(imagery.ic)}</span>
+    <span class="take-t">
+      of the time, the best of {imagery.families} model families finds a fixed translation more likely next to the image it
+      describes than next to the wrong one. 50% would be a random preference.
+    </span>
+  </p>
+
+  <p class="q">
+    ImageCoMMuTE holds the translation fixed and swaps only the image, so any change in the model’s score comes from the
+    image swap.
+  </p>
+
+  <div class="probe">
+    <div class="probe-bar">
+      <span class="conceptual">Conceptual</span>
+      <fieldset class="seg">
+        <legend>Image shown</legend>
+        <div class="opts">
+          <input type="radio" id={`${uid}-match`} name={`${uid}-img`} value="match" checked data-live-text={live.match} />
+          <label for={`${uid}-match`}>Matching</label>
+          <input type="radio" id={`${uid}-mis`} name={`${uid}-img`} value="mis" class="opt-mis" data-live-text={live.mis} />
+          <label for={`${uid}-mis`}>Mismatched</label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="flow">
+      <div class="step">
+        <span class="step-h">Input</span>
+        <span class="src">“{imagery.example.source}”<span class="src-s">“bucks”: deer or dollars</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+        <span class="imgs">
+          <span class="img img-a">
+            <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+              <circle cx="20" cy="17" r="9" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+              <path d="M6 34h28" stroke="currentColor" stroke-width="1.5"></path>
+            </svg>
+            <span class="img-l">Image A<span class="img-s">deer</span></span>
+          </span>
+          <span class="img img-b">
+            <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+              <path d="M8 31 20 9l12 22Z" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+            </svg>
+            <span class="img-l">Image B<span class="img-s">dollars</span></span>
+          </span>
+        </span>
+      </div>
+      <span class="arrow" aria-hidden="true"></span>
+      <div class="step">
+        <span class="step-h">Held fixed</span>
+        <span class="cand" lang="fr">“{imagery.example.candidate}”</span><span class="src-s">the deer reading, matches image A</span>
+      </div>
+      <span class="arrow" aria-hidden="true"></span>
+      <div class="step out">
+        <span class="step-h">Model’s surprise at the translation</span>
+        <span class="ppl" aria-hidden="true"><span class="ppl-bar"></span></span>
+        <span class="ppl-t"><span class="when-match">lower</span><span class="when-mis">higher</span></span>
+      </div>
+    </div>
+    <p class="vh" aria-live="polite" data-live>{live.match}</p>
+  </div>
+
+  <div class="bars">
+    <p class="grp-h">VGAMT, the highest-scoring of the {imagery.families} model families, on the original CoMMuTE set. Dashed line: 50%, a coin flip.</p>
+    <ul class="bar-list">
+      {scores.slice(0, 1).map((s) => (
+        <li class="bar">
+          <span class="lab">{s.name}</span>
+          <span class="trk" aria-hidden="true"><span class="val" style={`--v:${s.value}%`}></span><span class="chance"></span></span>
+          <span class="num">{pct(s.value)}</span>
+          <span class="gloss">{s.gloss}</span>
+        </li>
+      ))}
+    </ul>
+    <div class="axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+  </div>
+
+  <More class="more" data-imagery-more>
+  {!onPaperPage && <summary>More scores: the text test, preference flips and all six models</summary>}
+  <div class="bars">
+    <ul class="bar-list">
+      {scores.slice(1).map((s) => (
+        <li class="bar">
+          <span class="lab">{s.name}</span>
+          <span class="trk" aria-hidden="true"><span class="val" style={`--v:${s.value}%`}></span><span class="chance"></span></span>
+          <span class="num">{pct(s.value)}</span>
+          <span class="gloss">{s.gloss}</span>
+        </li>
+      ))}
+    </ul>
+    <div class="axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    <p class="grp-h">Preference flips against a baseline that blends the two images into one (at most 50%)</p>
+    <ul class="bar-list">
+      {flips.map((s) => (
+        <li class="bar">
+          <span class="lab">{s.name}</span>
+          <span class="trk" aria-hidden="true"><span class="val" style={`--v:${s.value * 2}%`}></span></span>
+          <span class="num">{pct(s.value)}</span>
+          <span class="gloss">{s.gloss}</span>
+        </li>
+      ))}
+    </ul>
+    <div class="axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span></div>
+  </div>
+
+  <div class="all-models">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="IC, TC and flip rates for every model">
+      <table class="data-table">
+        <caption>Tables 1–2 of the paper, original CoMMuTE set.</caption>
+        <thead>
+          <tr><th scope="col">Model</th><th scope="col" class="num">IC</th><th scope="col" class="num">TC</th><th scope="col" class="num">Favorable flips</th><th scope="col" class="num">Unfavorable flips</th></tr>
+        </thead>
+        <tbody>
+          {imagery.models.map((m) => (
+            <tr>
+              <th scope="row">{m.name}</th>
+              <td class="num">{pct(m.ic * 100)}</td>
+              <td class="num">{pct(m.tc * 100)}</td>
+              <td class="num">{pct(m.ipr * 100)}</td>
+              <td class="num">{pct(m.inr * 100)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="tech">
+    Scores use perplexity: how surprised the model is by a translation. A text-only model scores 50% on the text test
+    (TC) by definition. Preference flips can reach at most 50%, because the set is split evenly between the two
+    meanings.
+  </p>
+  </More>
+
+
+  <figcaption>
+    Top: the probe, drawn with the paper’s own example; the shapes stand in for the photos, and the
+    bar is not data. Scores as reported in <a href={imagery.tables}>Tables 1–2 of the WMT 2024 paper</a>, each over
+    {' '}{imagery.comparisons} comparisons from {imagery.tuples} CoMMuTE examples. The paper’s stated limits
+    (Limitations): {imagery.limits}.
+  </figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-imagery-figure]').forEach((fig) => {
+    const out = fig.querySelector<HTMLElement>('[data-live]');
+    fig.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => {
+      input.addEventListener('change', () => {
+        if (input.checked && out) out.textContent = input.dataset.liveText ?? '';
+      });
+    });
+  });
+</script>
+
+<style>
+  .src-s {
+    display: block;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .take {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    align-items: baseline;
+  }
+
+  .take .big {
+    font-size: 36px;
+  }
+
+  .take-t {
+    font-size: 15.5px;
+  }
+
+  @media (max-width: 480px) {
+    .take {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .more {
+    display: block;
+    min-width: 0;
+  }
+
+  .more > * + * {
+    margin-top: 14px;
+  }
+
+  details.more {
+    border-top: 1px solid var(--grid);
+    padding-top: 4px;
+  }
+
+  .more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .more > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A visible disclosure triangle (the native marker is hidden by display:inline-flex). */
+  .more > summary::before {
+    content: '';
+    width: 0;
+    height: 0;
+    border-left: 6px solid currentColor;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    transition: transform 120ms;
+  }
+
+  details.more[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .more > summary::before {
+      transition: none;
+    }
+  }
+
+  .tech {
+    font-size: 14px;
+    color: var(--ink-2);
+    max-width: 80ch;
+  }
+
+  .all-models .data-table {
+    font-size: 14px;
+  }
+
+  .paper-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .imagery-figure {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .q {
+    max-width: 62ch;
+  }
+
+  /* ----------------------------------------------------- the probe */
+  .probe {
+    display: grid;
+    gap: 12px;
+    border-top: 1px solid var(--grid);
+    padding-top: 12px;
+  }
+
+  .probe-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .flow {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 14px;
+  }
+
+  .step {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    border: 1px solid var(--ink);
+    padding: 10px 12px;
+    min-width: 0;
+  }
+
+  .step-h {
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  .src,
+  .cand {
+    font-weight: 500;
+  }
+
+  .plus {
+    color: var(--ink-3);
+    line-height: 1;
+  }
+
+  .imgs {
+    display: flex;
+    gap: 10px;
+  }
+
+  .img {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px 4px 4px;
+    border: 2px solid var(--ink);
+    color: var(--ink);
+  }
+
+  .img svg {
+    transition-property: opacity;
+    transition-duration: 160ms;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    background: var(--grid-2);
+  }
+
+  .img-l {
+    display: grid;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .img-s {
+    font-weight: 400;
+    color: var(--ink-2);
+    font-size: 12px;
+  }
+
+  .img-b {
+    border-style: dashed;
+    border-width: 1px;
+    color: var(--ink-2);
+  }
+
+  .img-b svg {
+    opacity: 0.45;
+  }
+
+  .arrow {
+    justify-self: center;
+    width: 2px;
+    height: 14px;
+    background: var(--ink-3);
+    position: relative;
+  }
+
+  .arrow::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    bottom: -2px;
+    border: 5px solid transparent;
+    border-top-color: var(--ink-3);
+    border-bottom: 0;
+  }
+
+  .out {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .out .step-h {
+    grid-column: 1 / -1;
+  }
+
+  .ppl {
+    position: relative;
+    height: 12px;
+    background: var(--grid-2);
+  }
+
+  .ppl-bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    background: var(--ink);
+    transform: scaleX(0.3);
+    transform-origin: left center;
+    transition-property: transform;
+    transition-duration: 220ms;
+  }
+
+  .ppl-t {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 16px;
+    min-width: 4.2em;
+    text-align: right;
+  }
+
+  .when-mis {
+    display: none;
+  }
+
+  /* Mismatched state (CSS only, so the toggle works without JavaScript). */
+  .imagery-figure:has(.opt-mis:checked) .img-a {
+    border-style: dashed;
+    border-width: 1px;
+    color: var(--ink-2);
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .img-a svg {
+    opacity: 0.45;
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .img-b {
+    border-style: solid;
+    border-width: 2px;
+    color: var(--ink);
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .img-b svg {
+    opacity: 1;
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .ppl-bar {
+    transform: scaleX(0.85);
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .when-match {
+    display: none;
+  }
+
+  .imagery-figure:has(.opt-mis:checked) .when-mis {
+    display: inline;
+  }
+
+  @media (min-width: 560px) {
+    .flow {
+      grid-template-columns: minmax(0, 1.5fr) 18px minmax(0, 1fr) 18px minmax(0, 0.9fr);
+      align-items: stretch;
+    }
+
+    .arrow {
+      align-self: center;
+      width: 14px;
+      height: 2px;
+    }
+
+    .arrow::after {
+      left: auto;
+      right: -2px;
+      bottom: -4px;
+      border: 5px solid transparent;
+      border-left-color: var(--ink-3);
+      border-right: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .img svg,
+    .ppl-bar {
+      transition-duration: 0ms;
+    }
+  }
+
+  /* ----------------------------------------------------- the bars */
+  .bars {
+    display: grid;
+    gap: 10px;
+    border-top: 1px solid var(--grid);
+    padding-top: 12px;
+  }
+
+  .grp-h {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .bar-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 52px;
+    gap: 4px 10px;
+    align-items: center;
+  }
+
+  .lab {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .trk {
+    position: relative;
+    height: 18px;
+    background: var(--grid-2);
+  }
+
+  .val {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--v);
+    background: var(--ink);
+  }
+
+  .chance {
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    bottom: -5px;
+    width: 2px;
+    margin-left: -1px;
+    /* Dashes in two inks, so the line reads over the bar and over the track. */
+    background: repeating-linear-gradient(to bottom, var(--ink-2) 0 3px, var(--plate) 3px 6px);
+  }
+
+  .num {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 18px;
+    text-align: right;
+  }
+
+  .gloss {
+    grid-column: 1 / -1;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-right: 62px;
+  }
+
+  figcaption .todo {
+    display: inline;
+  }
+</style>

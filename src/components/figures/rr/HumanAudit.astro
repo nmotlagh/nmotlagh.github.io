@@ -1,0 +1,72 @@
+---
+// Return or Revise? (preprint, not peer-reviewed), §5.5, App. A.10, Table 15:
+// one blind, non-author annotator against the primary judge.
+import { humanAudit } from '../../../data/paper-figures';
+
+interface Props {
+  headingLevel?: 2 | 3;
+}
+const { headingLevel = 2 } = Astro.props as Props;
+const H = `h${headingLevel}` as 'h2' | 'h3';
+
+const int = new Intl.NumberFormat('en-US').format;
+const f1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format;
+const f2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
+---
+
+<section class="audit" aria-labelledby="rr-human-audit">
+  <div class="fig-head">
+    <H id="rr-human-audit">A blind human check of the primary judge</H>
+  </div>
+  <p class="small">
+    One annotator who is not an author, blind to which answer was the draft or the revision, to the pairing, to the
+    judges and to metadata, labelled {int(humanAudit.answers)} answers from {int(humanAudit.pairs)} test pairs
+    ({int(humanAudit.perDataset)} per dataset, DPR and BM25 setups). {int(humanAudit.unsure)} answers were marked unsure
+    and left out, so n varies.
+  </p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Human audit, Table 15">
+    <table class="data-table">
+      <caption>Annotator against the primary judge (Table 15, panel A)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Labels compared</th>
+          <th scope="col" class="num">n</th>
+          <th scope="col" class="num">Agree</th>
+          <th scope="col" class="num">κ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {humanAudit.rows.map((r) => (
+          <tr>
+            <th scope="row">{r.label}</th>
+            <td class="num">{int(r.n)}</td>
+            <td class="num">{f1(r.agree)}%</td>
+            <td class="num">{f2(r.kappa)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">
+    Under the human labels, revision repairs {f1(humanAudit.humanRepair)}% and harms {f1(humanAudit.humanHarm)}% of the
+    {' '}{int(humanAudit.rows[2].n)} pairs with two decisive labels: “the human labels are slightly more favorable to
+    revision than the judge.” No pair moves between repair and harm. (§5.5, App. A.10)
+  </p>
+</section>
+
+<style>
+  .audit {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .data-table th[scope='row'] {
+    font-weight: 500;
+  }
+
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+</style>

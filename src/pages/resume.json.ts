@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
-import { getCollection, getEntry } from 'astro:content';
-import { SITE_URL, absoluteUrl, links, listAnd, person, plainText } from '../data/site';
-import { caseStudies, moreWork, skillGroups } from '../data/editorial';
+import { SITE_URL, links, person } from '../data/site';
+import { careerData, isPeerReviewed, orderedPublications, plain, publicCode, publicationUrl, statusOf } from '../utils/profile';
 
 /**
  * The profile in the open JSON Resume format (https://jsonresume.org/schema),
@@ -32,14 +31,10 @@ const dates = (timeframe: string) => {
   return { startDate, ...(endDate ? { endDate } : {}) };
 };
 
-const plain = (value: string) => plainText(value).replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1');
-
 export const GET: APIRoute = async () => {
-  const about = await getEntry('pages', 'about');
-  const experience = await getEntry('pages', 'experience');
-  const publications = (await getCollection('publications', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.year - a.data.year,
-  );
+  const publications = await orderedPublications();
+  const code = await publicCode();
+  const { education, roles } = await careerData();
 
   const resume = {
     $schema: 'https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json',
@@ -48,7 +43,7 @@ export const GET: APIRoute = async () => {
       label: 'Machine learning researcher and engineer',
       email: person.email,
       url: `${SITE_URL}/`,
-      summary: `${plain(about?.body?.trim().split('\n\n')[0] ?? '')} ${person.availability} for ${listAnd(person.seeking)} roles. ${person.relocation}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}.`,
+      summary: `${person.pitch} PhD in Computer Science and Engineering, ${person.institution} (2026). Four first-author peer-reviewed papers and a Springer Best Paper Award. ${person.availability}. ${person.focus}. ${person.relocation}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}.`,
       location: { city: 'Columbus', region: 'Ohio', countryCode: 'US' },
       profiles: [
         { network: 'GitHub', username: 'nmotlagh', url: links.github },
@@ -57,7 +52,7 @@ export const GET: APIRoute = async () => {
         { network: 'ORCID', username: '0000-0001-6229-6212', url: links.orcid },
       ],
     },
-    work: (experience?.data.items ?? []).map((item) => {
+    work: roles.map((item) => {
       const [role, org] = item.role.split(/\s+—\s+/);
       // Teaching roles name the course after the dash; the employer is in the location.
       const teaching = /Teaching Associate/.test(role) && org !== undefined && org !== 'Ohio State University';
@@ -69,7 +64,7 @@ export const GET: APIRoute = async () => {
         highlights: (item.bullets ?? []).map(plain),
       };
     }),
-    education: (experience?.data.education ?? []).map((item) => {
+    education: education.map((item) => {
       const gpa = (item.notes ?? []).join(' ').match(/GPA (\d\.\d+)/);
       return {
         institution: item.institution,
@@ -90,30 +85,25 @@ export const GET: APIRoute = async () => {
     publications: publications.map((entry) => ({
       name: entry.data.title,
       publisher: entry.data.venue,
-      releaseDate: String(entry.data.year),
-      url: `${SITE_URL}/publications/${entry.id}/`,
-      summary: entry.data.preprint
-        ? `Preprint (not peer-reviewed). ${entry.data.tldr}`
-        : entry.data.citation?.type === 'unpublished'
-          ? `Unpublished manuscript. ${entry.data.tldr}`
-          : entry.data.tldr,
+      releaseDate: entry.data.datePublished ?? String(entry.data.year),
+      url: publicationUrl(entry),
+      summary: isPeerReviewed(entry) ? entry.data.tldr : `${statusOf(entry)}. ${entry.data.tldr}`,
     })),
-    skills: skillGroups.map((group) => ({ name: group.label, keywords: [...group.items] })),
-    projects: [
-      ...caseStudies.map((study) => ({
-        name: study.title,
-        description: `${study.problem} Status: ${study.status}`,
-        highlights: study.built.flatMap((group) => group.items.map(plain)),
-        keywords: study.stack,
-        url: absoluteUrl(study.links[0]?.href ?? `#${study.id}`),
-      })),
-      ...moreWork.map((item) => ({
-        name: item.title,
-        description: item.summary,
-        keywords: item.stack,
-        url: absoluteUrl(item.links[0]?.href ?? '/'),
-      })),
+    // The resume's own skills lines.
+    skills: [
+      { name: 'Language', keywords: ['Python'] },
+      { name: 'Tools', keywords: ['PyTorch', 'Hugging Face Transformers', 'Slurm'] },
+      {
+        name: 'ML engineering',
+        keywords: ['Fine-tuning', 'Retrieval-augmented generation', 'Distributed training', 'Inference serving'],
+      },
     ],
+    projects: code.map((item) => ({
+      name: item.name,
+      description: item.summary,
+      ...(item.stack.length > 0 ? { keywords: item.stack } : {}),
+      url: item.url,
+    })),
     meta: {
       canonical: `${SITE_URL}/resume.json`,
       version: 'v1.0.0',

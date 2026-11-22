@@ -2,113 +2,97 @@
 interface Props {
   bibtex: string;
   downloadHref: string;
+  headingLevel?: 2 | 3;
 }
 
-const { bibtex, downloadHref }: Props = Astro.props;
+const { bibtex, downloadHref, headingLevel = 2 }: Props = Astro.props;
+const H = `h${headingLevel}` as 'h2' | 'h3';
 ---
 
-<section class="cite surface">
-  <div class="cite__header">
-    <p class="eyebrow">Cite</p>
+<section class="cite" aria-labelledby="cite-title">
+  <div class="cite__head">
+    <H id="cite-title">Cite</H>
     <div class="cite__actions">
-      <button class="cite__button" type="button" data-cite-copy>
-        <span data-cite-label aria-live="polite">Copy BibTeX</span>
-      </button>
-      <a class="badge badge--link" href={downloadHref} download>.bib</a>
+      <button class="btn" type="button" data-cite-copy>Copy BibTeX</button>
+      <a class="btn" href={downloadHref} download>Download .bib</a>
     </div>
   </div>
-
-  <pre class="cite__code"><code data-cite-source>{bibtex}</code></pre>
+  <p class="vh" aria-live="polite" data-cite-status></p>
+  <pre class="cite__code" tabindex="0" aria-label="BibTeX entry"><code data-cite-source>{bibtex}</code></pre>
 </section>
 
 <script>
-  document.querySelectorAll('[data-cite-copy]').forEach((button) => {
+  document.querySelectorAll<HTMLButtonElement>('[data-cite-copy]').forEach((button) => {
     const root = button.closest('.cite');
-    const label = button.querySelector('[data-cite-label]');
-    const source = root?.querySelector('[data-cite-source]');
-    if (!label || !source) return;
-
+    const status = root?.querySelector<HTMLElement>('[data-cite-status]');
+    const source = root?.querySelector<HTMLElement>('[data-cite-source]');
+    if (!source) return;
+    const idle = button.textContent ?? 'Copy BibTeX';
     let resetTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const say = (text: string, label: string) => {
+      button.textContent = label;
+      if (status) status.textContent = text;
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        button.textContent = idle;
+        if (status) status.textContent = '';
+      }, 2400);
+    };
 
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(source.textContent ?? '');
-        label.textContent = 'Copied';
+        say('BibTeX copied to the clipboard.', 'Copied');
       } catch {
-        label.textContent = 'Text selected; use your copy shortcut';
         const range = document.createRange();
         range.selectNodeContents(source);
         const selection = window.getSelection();
         selection?.removeAllRanges();
         selection?.addRange(range);
+        say('BibTeX selected; use your copy shortcut.', 'Selected');
       }
-      clearTimeout(resetTimer);
-      resetTimer = setTimeout(() => {
-        label.textContent = 'Copy BibTeX';
-      }, 2400);
     });
   });
 </script>
 
 <style>
   .cite {
-    padding: var(--pad-card);
+    display: grid;
+    gap: 12px;
+    min-width: 0;
   }
 
-  .cite__header {
+  .cite__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .cite__header .eyebrow {
-    margin: 0;
+    gap: 8px 16px;
+    border-top: 2px solid var(--rule);
+    padding-top: 10px;
   }
 
   .cite__actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem;
-  }
-
-  .cite__button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0.35rem 0.8rem;
-    border: 0;
-    border-radius: 0;
-    background: var(--color-tab);
-    color: var(--color-text);
-    cursor: pointer;
-    font: 500 var(--label-md) / 1.2 var(--font-mono);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-    transition:
-      background-color var(--transition-fast),
-      color var(--transition-fast);
-  }
-
-  .cite__button:hover,
-  .cite__button:focus-visible {
-    background: var(--color-tab-hover);
-    color: var(--color-text);
+    gap: 8px;
   }
 
   .cite__code {
-    margin: 1rem 0 0;
-    padding: 1rem 1.1rem;
+    margin: 0;
+    padding: 14px 16px;
     overflow-x: auto;
-    border: var(--hairline);
-    border-radius: 0;
-    background: var(--color-bg-alt);
-    color: var(--color-text-muted);
-    font: 400 0.78rem / 1.7 var(--font-mono);
+    background: var(--grid-2);
+    color: var(--ink);
+    font: 400 13px/1.65 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
     tab-size: 2;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .cite__code:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 </style>

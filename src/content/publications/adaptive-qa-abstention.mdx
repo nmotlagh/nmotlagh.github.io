@@ -23,21 +23,22 @@ citation:
   key: "kashanimotlagh2026retrieval"
   note: "arXiv:2609.30087v1; preprint, not peer-reviewed"
 highlights:
+  - "Preprint, not peer-reviewed."
   - "Evaluates direct and revised answers for the same 25,870 held-out questions (NQ-Open, TriviaQA, PopQA)."
   - "Separates preserved, repaired, harmed, and unrecovered outcomes."
   - "Evaluates fine-tuned return-or-revise policies that choose whether to keep the draft or revise it."
   - "3 training seeds with paired run-level t-tests; thresholds frozen on dev before test."
 ---
 
-A retrieval-augmented QA system can improve an incorrect answer, but it can also replace a correct answer with a mistake. Average accuracy alone does not describe this tradeoff.
+Once a retrieval-augmented QA system has a draft answer and retrieved evidence, it can return the draft or revise it. Revision can repair a wrong draft, and it can also overwrite a right one. Average accuracy hides both.
 
-This dissertation research evaluates both branches for the same question: a direct answer and a revision using retrieved evidence. The paired outcomes distinguish answers that are **preserved**, **repaired**, **harmed**, or **unrecovered**. With binary correctness, the net change in accuracy is repair minus harm.
+Confidence in the draft says whether the draft is right. The decision needs something else: whether this revision, of this draft, with this evidence, is more likely to repair the answer than to harm it. The paper calls that paired effect **recoverability** and trains policies to predict it before the revision is run.
 
-The central distinction is between **confidence** in an initial answer and **recoverability** under a particular revision process. The work studies how these signals inform a choice between returning the draft and revising it.
+For training and evaluation, both branches are graded for every question by the same judge, so each question lands in one of four paired outcomes: **preserved** (right draft, right revision), **repaired** (wrong draft, right revision), **harmed** (right draft, wrong revision), or **unrecovered** (wrong draft, wrong revision). The net change in accuracy from revising is repaired minus harmed.
 
 ## Setup
 
-- **Data:** 25,870 held-out questions from NQ-Open, TriviaQA, and PopQA.
+- **Data:** 25,870 held-out questions from NQ-Open, TriviaQA, and PopQA. PopQA is absent from training and development and is used only for test.
 - **Retrieval:** three setups over Wikipedia: DPR dense retrieval, BM25, and BM25 reranked with MonoT5.
 - **Models:** Llama 3.1 8B Instruct writes the drafts and the revisions. Llama 3.3 70B Instruct is the automated semantic judge. gpt-oss-20b and OLMo 3 7B are secondary generator families.
 - **Policies:** LoRA-trained scorers estimate repair, harm, and tie outcomes to choose whether to return the draft or revise it. The optional third action is a draft-free retrieval-augmented answer, not abstention.
@@ -46,7 +47,8 @@ The central distinction is between **confidence** in an initial answer and **rec
 
 - Three training seeds, compared with paired run-level t-tests.
 - 10,000-replicate bootstrap intervals for the baselines.
-- Thresholds are selected on the dev split and frozen before test.
+- Thresholds are selected on the development split and frozen before test.
+- Generations are greedy and deterministic (temperature 0).
 
 ## Stack
 
@@ -54,6 +56,4 @@ PyTorch, Hugging Face Transformers, vLLM, FAISS, and GPU jobs on Slurm.
 
 ## Status
 
-The manuscript is available as [Return or Revise?](https://arxiv.org/abs/2609.30087), a public arXiv preprint posted as **v1 on September 24, 2026**. Code and artifacts will not be released.
-
-My contribution includes the evaluation pipeline, model training, and experiments comparing decision policies. Work spanned OSU and DCS; completed at DCS. This overview describes the public preprint, which has not been peer-reviewed.
+Posted as [arXiv:2609.30087](https://arxiv.org/abs/2609.30087), **v1, September 24, 2026**. It is a preprint and has not been peer-reviewed. My contribution includes the evaluation pipeline, model training, and the experiments comparing decision policies. Work spanned OSU and DCS; completed at DCS.
