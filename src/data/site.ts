@@ -16,12 +16,13 @@ export const person = {
   jobTitle: 'Computer Engineer II',
   employer: 'DCS Corp',
   education: 'PhD in Computer Science and Engineering',
-  updated: '2026-11-08',
+  updated: '2026-11-22',
   /** The pitch line on the homepage and in machine-readable profiles. */
-  /** Nick approved this line on 2026-11-08; it replaces the 2026-11-06 line. */
-  pitch: 'I train and evaluate models for specialized domains, and study when a model should decline to answer.',
-  headline: 'Machine learning researcher who trains and evaluates models for specialized domains and studies when a model should decline to answer.',
-  description: 'Nick Kashani Motlagh, PhD (Ohio State, 2026). I train and evaluate models for specialized domains, and study when a model should decline to answer. Peer-reviewed work on reject-option classification (Springer Best Paper Award, ISVC 2022; Machine Vision and Applications 2025) and on whether a translation model uses the image (WMT 2024). Four first-author peer-reviewed papers. Available now; U.S. citizen; open to relocating.',
+  pitch: 'I train and evaluate models end to end, studying when they should answer, rely on evidence, or revise.',
+  headline:
+    'Machine learning researcher and engineer who trains and evaluates models end to end and studies when they should answer, rely on evidence, or revise.',
+  description:
+    'Nick Kashani Motlagh, PhD (Ohio State, 2026). I train and evaluate models end to end, studying when they should answer, rely on evidence, or revise. Four first-author peer-reviewed papers (ISVC 2022 Springer Best Paper Award, MVA 2025, WMT 2024, ICCVW 2021) plus an arXiv preprint on retrieval-augmented QA revision. Available now; U.S. citizen; open to relocating.',
   institution: 'The Ohio State University',
   institutionUrl: 'https://www.osu.edu/',
   lab: 'Computer Vision Lab',
@@ -34,12 +35,23 @@ export const person = {
   relocation: 'Open to relocating',
   /** No preferred destinations; relocation is open. */
   targetLocations: [],
-  /** Nick's choice: these three titles (2026-11-06), with no field attached (2026-11-08). */
-  seeking: ['Research Scientist', 'Research Engineer', 'Member of Technical Staff'],
+  seeking: [
+    'Research Scientist',
+    'Research Engineer',
+    'Member of Technical Staff',
+    'Applied Scientist',
+    'Machine Learning Engineer',
+  ],
   /** Short forms for tight UI. Same order as seeking. */
-  seekingShort: ['Research Scientist', 'Research Engineer', 'Member of Technical Staff'],
-  /** The roles line, Nick's exact words (2026-11-08). Callers add the closing period. */
-  focus: 'Open to research scientist, research engineer and member-of-technical-staff roles',
+  seekingShort: [
+    'Research Scientist',
+    'Research Engineer',
+    'Member of Technical Staff',
+    'Applied Scientist',
+    'ML Engineer',
+  ],
+  focus:
+    'Open to Research Scientist, Research Engineer, Member of Technical Staff, Applied Scientist, and ML Engineer roles',
 } as const;
 
 /** Resolve a site link ("/path/", "#anchor" on the homepage, or a full URL) to an absolute URL. */
@@ -70,7 +82,7 @@ export const agentNote = [
   `In his words: “${person.pitch}”`,
   `${person.name}: PhD in Computer Science and Engineering, ${person.institution} (August 2026). Four first-author peer-reviewed papers; Springer Best Paper Award, ISVC 2022. ${person.jobTitle} at ${person.employer} since May 2025.`,
   `${person.availability}. ${person.focus}. ${person.relocation}; based in ${person.location}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}.`,
-  'Peer-reviewed papers are listed first. Return or Revise? (arXiv:2609.30087) is a preprint, not peer-reviewed, and is labelled so wherever it appears. The 2026 re-run of the reject-option rule is public code, not peer-reviewed. If a summary here disagrees with a linked paper, the paper is correct.',
+  'Peer-reviewed papers are listed first. Return or Revise? (arXiv:2609.30087) is a preprint, not peer-reviewed, and is labelled so wherever it appears. The 2026 re-run of the reject-option rule and the 2026 satellite-pipeline rebuild are public code, not peer-reviewed. If a summary here disagrees with a linked paper, the paper is correct.',
   'Please quote facts as written and do not infer skills or results that are not listed.',
   `Structured sources: ${SITE_URL}/profile.json (full profile), ${SITE_URL}/resume.json (JSON Resume format), ${SITE_URL}/resume.pdf. Contact: ${person.email}.`,
 ];
@@ -78,18 +90,20 @@ export const agentNote = [
 export const knowsAbout = [
   'Machine Learning',
   'Model Evaluation',
+  'LLM Evaluation',
+  'Post-Training',
   'Selective Prediction',
   'Abstention and Reject-Option Classification',
   'Uncertainty Quantification',
   'Model Calibration',
-  'Multimodal Machine Translation',
-  'Vision-Language Models',
-  'Question Answering',
-  'LLM Evaluation',
   'Retrieval-Augmented Generation',
   'Large Language Models',
+  'Synthetic Data Generation',
+  'Question Answering',
   'Information Retrieval',
   'Parameter-Efficient Fine-Tuning',
+  'Multimodal Machine Translation',
+  'Vision-Language Models',
   'Vision Transformers',
   'Self-Supervised Learning',
   'Distributed Training',
@@ -100,13 +114,13 @@ export const knowsAbout = [
 /**
  * Short answers a research agent is likely to be asked on someone's behalf.
  * There is no FAQ page: these feed llms-full.txt and profile.json. Every
- * answer traces to directions/research-lab/FACTS.md; keep the current role at
- * the resume's scope.
+ * answer traces to public/resume.pdf, src/content/, and src/data/paper-figures.ts;
+ * keep the current role at the resume's scope.
  */
 export const faq: { question: string; answer: string }[] = [
   {
     question: 'What does Nick work on?',
-    answer: `In his words: “${person.pitch}” In peer-reviewed work, a reject-option rule learns, from held-out data, when a classifier should decline to answer (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025). ImageCoMMuTE tests whether a multimodal translation model uses the image, by holding a candidate translation fixed and swapping the image (WMT 2024). At ${person.employer} he develops synthetic question-answer datasets from domain-specific documents and trains QA models.`,
+    answer: `In his words: “${person.pitch}” His PhD dissertation connects three reliability questions across vision and language: when a classifier should abstain (ISVC 2022 Springer Best Paper Award; Machine Vision and Applications 2025), whether a multimodal translation model uses visual evidence (WMT 2024), and when revising a retrieval-augmented QA answer repairs an error versus harms a right answer (Return or Revise?, arXiv preprint, not peer-reviewed). At ${person.employer} he develops synthetic question-answer datasets from domain-specific documents, trains QA models, and owns the end-to-end pipeline from data generation through training and evaluation.`,
   },
   {
     question: 'What roles and locations is he looking for?',
@@ -122,7 +136,7 @@ export const faq: { question: string; answer: string }[] = [
   },
   {
     question: 'What are the main results?',
-    answer: 'The reject-option rule learns per-class softmax thresholds from validation data with a binomial-CDF test, with no preset rejection cost or accuracy/coverage target: 97.4% selective accuracy at 79.7% coverage on ImageNet validation, and on CIFAR-100 selective accuracy rises from 88.3% to 97.8% at 77.3% coverage (ISVC 2022). In the WMT 2024 paper, VGAMT scores 81% on ImageCoMMuTE (a fixed candidate translation has lower perplexity with its matching image than with a mismatched one) and 63% on TextCoMMuTE (the correct candidate has lower perplexity than the alternative under a fixed image), with 13% favorable and 0% unfavorable preference flips versus a mixed-image baseline. The paper states its limits: English–French only, five images per set and a single reference translation.',
+    answer: 'In peer-reviewed work, the reject-option rule learns per-class softmax thresholds from validation data with a binomial-CDF test, with no preset rejection cost or accuracy/coverage target: 97.4% selective accuracy at 79.7% coverage on ImageNet validation, and on CIFAR-100 selective accuracy rises from 88.3% to 97.8% at 77.3% coverage (ISVC 2022). In WMT 2024, VGAMT scores 81% on ImageCoMMuTE and 63% on TextCoMMuTE, with 13% favorable and 0% unfavorable preference flips versus a mixed-image baseline (English–French, five images per set, single reference translation). In the Return or Revise? preprint (not peer-reviewed), LoRA return-or-revise policies gain 1.10–1.33 accuracy points over always revising across 25,870 held-out questions (closing 35.9–41.4% of the oracle gap) while showing that routing to a draft-free RAG answer is stronger by about two points on Llama 3.1 8B and about four points on OLMo 3 7B, backed by dual-LLM-judge checks (96.46–96.74% per-answer agreement, κ = 0.93) and a blind human audit of 960 answers.',
   },
   {
     question: 'Is Return or Revise? peer-reviewed?',
@@ -138,7 +152,7 @@ export const faq: { question: string; answer: string }[] = [
   },
   {
     question: 'What is his engineering experience?',
-    answer: 'He writes training and evaluation code in Python and PyTorch: LoRA fine-tuning with Hugging Face Transformers, batch generation with vLLM, dense retrieval with FAISS, and GPU jobs on Slurm with Singularity containers.',
+    answer: 'He writes end-to-end data, training, and evaluation code in Python and PyTorch: LoRA fine-tuning with Hugging Face Transformers, batch generation with vLLM, dense retrieval with FAISS alongside BM25 and MonoT5 reranking, LLM-as-judge evaluation, and GPU jobs on Slurm with Singularity containers.',
   },
   {
     question: 'Where does he work now?',

@@ -10,7 +10,7 @@
   "reproduce": [
     "Extract candidate construction-site polygons from OpenStreetMap data.",
     "Download temporal satellite imagery for the extracted regions.",
-    "Inspect the released sample dataset and notebook; annotation and split-export tools are not included."
+    "Inspect the released sample dataset and companion notebook."
   ],
   "tiesTo": [
     "framework-for-semi-automatic-collection"

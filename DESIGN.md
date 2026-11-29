@@ -31,7 +31,7 @@ The answered/declined pair is the only colour on the site. Use it only for that 
 
 - **Plate** (`.plate`) in a **wall** (`.wall`, `.row.two`, `.row.wide-narrow`): the only container.
   A plate never contains a bordered card.
-- **Figure head** (`.fig-head`): 2px top rule, "Fig. N", the question the figure answers.
+- **Figure head** (`.fig-head`): 2px top rule and the question the figure answers (plain title, no `Fig. N` labels).
 - **Caption**: model, data, split, what the figure is not (`.conceptual` tag for illustrations).
 - **Big number** (`.big`) always with its denominator (`.den`), e.g. "7,526 right of 7,868".
 - **Status marks** (`.status .st`): filled square peer-reviewed, open square preprint, diamond public

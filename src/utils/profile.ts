@@ -108,7 +108,7 @@ export async function careerData() {
  * Dated milestones kept from the retired News page. Only these entries: the
  * others were submission and filler notes the new site no longer carries.
  */
-const MILESTONE_IDS = ['phd-conferred', 'dissertation-defense', 'mva-2025', 'wmt-2024'];
+const MILESTONE_IDS = ['return-or-revise-arxiv', 'phd-conferred', 'dissertation-defense', 'mva-2025', 'wmt-2024'];
 
 export async function milestones() {
   const news = await getCollection('news', ({ id, data }) => !data.draft && MILESTONE_IDS.includes(id));

@@ -27,4 +27,6 @@ highlights:
   - "Released the collection code and a sample construction-site satellite-imagery dataset under the repository's GPL license."
 ---
 
-We detail a semi-automatic pipeline for collecting temporal satellite imagery using OpenStreetMap metadata. The public repository provides scripts for extracting candidate construction-site regions and downloading imagery over time, plus a sample dataset and notebook. It does not include a general annotation application or a train/validation/test split exporter.
+We detail a semi-automatic pipeline for collecting temporal satellite imagery using OpenStreetMap edit history and polygon metadata. The companion repository provides Python scripts for extracting candidate construction-site regions and downloading imagery over time, along with a sample dataset and notebook.
+
+In 2026, I rebuilt the pipeline as a unified Python package with swappable history and imagery backends and a 410-test suite ([public rebuild](https://github.com/nmotlagh/Construction-Site-Satellite-Imagery-Collection), not peer-reviewed).

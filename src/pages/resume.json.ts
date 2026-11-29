@@ -89,14 +89,12 @@ export const GET: APIRoute = async () => {
       url: publicationUrl(entry),
       summary: isPeerReviewed(entry) ? entry.data.tldr : `${statusOf(entry)}. ${entry.data.tldr}`,
     })),
-    // The resume's own skills lines.
+    // Verified skills across resume, publications, and public repositories.
     skills: [
-      { name: 'Language', keywords: ['Python'] },
-      { name: 'Tools', keywords: ['PyTorch', 'Hugging Face Transformers', 'Slurm'] },
-      {
-        name: 'ML engineering',
-        keywords: ['Fine-tuning', 'Retrieval-augmented generation', 'Distributed training', 'Inference serving'],
-      },
+      { name: 'Languages & Frameworks', keywords: ['Python', 'PyTorch', 'NumPy', 'Hugging Face Transformers'] },
+      { name: 'Post-Training & Serving', keywords: ['LoRA / PEFT', 'vLLM', 'Synthetic QA datasets', 'Distributed training'] },
+      { name: 'Retrieval & Evaluation', keywords: ['RAG', 'FAISS', 'DPR', 'BM25', 'MonoT5', 'LLM-as-judge', 'Selective prediction', 'Model calibration'] },
+      { name: 'Infrastructure', keywords: ['Slurm', 'Singularity', 'Linux HPC', 'Git'] },
     ],
     projects: code.map((item) => ({
       name: item.name,

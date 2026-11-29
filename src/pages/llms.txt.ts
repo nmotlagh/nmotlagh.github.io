@@ -62,7 +62,7 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}
 
 ## Site pages
 
-- [Home](${SITE_URL}/): the two research questions, the papers behind them, and a live figure of the reject-option rule on real CIFAR-100 test images.
+- [Home](${SITE_URL}/): the three reliability questions (abstention, RAG revision, and multimodal visual grounding), current end-to-end QA engineering work, and a live figure of the reject-option rule on CIFAR-100 test images.
 - [Papers](${SITE_URL}/publications/): every paper with its status and links to PDF, arXiv, DOI, code, and BibTeX.
 - [About](${SITE_URL}/about/): background, how he works, timeline, education, and service.
 

@@ -102,11 +102,10 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}`);
 
   sections.push(`## Research
 
-- When should a model decline to answer? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The homepage has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
-- Does a model use the evidence it is given? ImageCoMMuTE (WMT 2024) asks whether a multimodal translation model uses the image: it holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's scores.
-- Models for specialized domains: at ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents and trains QA models. ${evaluationSentence('He')}
-
-Return or Revise? (arXiv:2609.30087), on when revising a retrieval-augmented answer helps or hurts, is a preprint, not peer-reviewed. It is listed after the peer-reviewed papers below.`);
+- When should a model abstain? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The homepage has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
+- When should a RAG system keep its draft or revise it? Return or Revise? (arXiv:2609.30087, preprint, not peer-reviewed) evaluates paired repair vs. harm across ${count(returnOrRevise.questions)} held-out questions, trains LoRA return-or-revise policies (+${findings.gain} accuracy points over always revising; ${findings.gapClosed} of oracle gap closed), compares against draft-free RAG, and audits the LLM judge against a second judge and a blind human annotator.
+- Does a multimodal model rely on its visual evidence? ImageCoMMuTE (WMT 2024) holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's perplexity scores.
+- End-to-end QA pipelines: at ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents, trains QA models, and owns the full pipeline from data generation through training and evaluation on Slurm HPC clusters. ${evaluationSentence('He')}`);
 
   sections.push(`## How he works
 

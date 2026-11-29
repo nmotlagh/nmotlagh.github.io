@@ -16,34 +16,34 @@ export interface Rule {
 /** "How I work": each rule points at the work that shows it. */
 export const rules: Rule[] = [
   {
-    rule: 'Set the rule before the test.',
+    rule: 'Freeze the decision rule before testing.',
     detail:
-      'The reject-option rule has one setting, a significance level δ, chosen up front instead of a rejection cost or a coverage target. In the live figure the threshold is learned on 10,000 held-out training images, then scored on 10,000 test images.',
+      'Reject-option thresholds are learned on held-out validation data from one significance level δ, without a hand-set rejection cost or coverage target. In RAG revision, checkpoints and thresholds are picked on dev and frozen before test, including unseen PopQA.',
     evidence: { label: 'Live figure', href: `${base}#fig-threshold` },
   },
   {
-    rule: 'Report every side of the trade.',
+    rule: 'Report every side of the tradeoff.',
     detail:
-      'Coverage, accuracy on answered inputs, and accuracy on declined inputs, each with its count, so one number cannot hide the others.',
-    evidence: { label: 'Live figure readouts', href: `${base}#fig-threshold` },
+      'Selective accuracy, declined accuracy, and coverage with counts for classifiers; paired repair versus harm for RAG revision, so average accuracy never hides silent regressions.',
+    evidence: { label: 'Paired outcomes', href: `${base}publications/adaptive-qa-abstention/` },
   },
   {
-    rule: 'Change one thing and hold the rest fixed.',
+    rule: 'Isolate one variable at a time.',
     detail:
-      'ImageCoMMuTE holds the candidate translation fixed, swaps only the image, and compares the model’s scores for the two images.',
+      'ImageCoMMuTE holds the candidate translation fixed and swaps only the image. In RAG revision, masking or swapping retrieved passages drops policy gains from 1.10–1.33 to 0.18–0.25 points.',
     evidence: { label: 'ImageCoMMuTE', href: `${base}#imagery` },
   },
   {
-    rule: 'Check a reimplementation against its reference.',
+    rule: 'Audit automated judges against a second judge and humans.',
     detail:
-      'The 2026 re-run uses a fast NumPy version of the rule, checked against the reference implementation by 37 parity tests.',
-    evidence: { label: 'Re-run code', href: 'https://github.com/nmotlagh/learning-idk/tree/modern-backbones/examples/modern-backbones' },
+      'Cross-checked 25,870 test pairs with a second LLM judge (96.46–96.74% per-answer agreement, κ = 0.93) and audited 960 answers with a blind non-author annotator (94.5% outcome agreement, κ = 0.78).',
+    evidence: { label: 'Judge & human audit', href: `${base}publications/adaptive-qa-abstention/#rr-judge-3` },
   },
   {
-    rule: 'Write the limit down.',
+    rule: 'Verify reimplementations with automated tests.',
     detail:
-      'The WMT paper states its limits: English–French only, five images per set and a single reference translation.',
-    evidence: { label: 'WMT 2024', href: `${base}publications/assessing-imagery-in-multimodal-mt/` },
+      'Checked the fast NumPy reject-option rule against its reference with 37 parity tests, and rebuilt the satellite imagery pipeline as a single package with a 410-test suite.',
+    evidence: { label: 'Public code', href: `${base}publications/#code` },
   },
 ];
 
@@ -56,7 +56,7 @@ export const currentRole = {
     'Develop synthetic question-answer datasets from domain-specific documents and train QA models.',
     'Own the full pipeline from data generation through training and evaluation, using Slurm in high-performance computing environments.',
   ],
-  /** How the QA models are evaluated, at the method level (Nick, 2026-11-08). No SME review: never claim one. */
+  /** How the QA models are evaluated, at the method level (approved scope). No SME review: never claim one. */
   evaluation: 'qualitative review of their outputs and quantitative scoring by automatic LLM judges',
 };
 
@@ -64,6 +64,14 @@ export const currentRole = {
 export const evaluationSentence = (voice: 'I' | 'He' | '') =>
   `${voice === 'I' ? 'I evaluate' : voice === 'He' ? 'He evaluates' : 'Evaluate'} the QA models with ${currentRole.evaluation}.`;
 
-/** Tools named in the resume and about.mdx. */
-export const stack = ['Python', 'PyTorch', 'Hugging Face Transformers', 'LoRA fine-tuning', 'vLLM', 'FAISS', 'Slurm', 'Singularity'];
-
+/** Tools named in the resume, publications, and about.mdx. */
+export const stack = [
+  'Python',
+  'PyTorch',
+  'Hugging Face Transformers',
+  'LoRA / PEFT',
+  'vLLM',
+  'FAISS',
+  'Slurm',
+  'Singularity',
+];

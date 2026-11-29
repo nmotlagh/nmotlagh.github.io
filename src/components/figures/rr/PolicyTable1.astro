@@ -2,21 +2,26 @@
 // Return or Revise? (preprint, not peer-reviewed), Table 1 as a figure:
 // return → always revise → learned policy → oracle, per retrieval setup.
 // Every number comes from src/data/paper-figures.ts.
-import { setups, table1 } from '../../../data/paper-figures';
+import { findings, returnOrRevise, setups, table1 } from '../../../data/paper-figures';
 
 interface Props {
   /** Only used to make element ids unique on the page. */
   figNo: number;
   headingLevel?: 2 | 3;
+  /** 'home' puts the full Panel A/B tables behind a disclosure; 'paper' shows them open. */
+  variant?: 'home' | 'paper';
 }
-const { figNo, headingLevel = 2 } = Astro.props as Props;
+const { figNo, headingLevel = 2, variant = 'paper' } = Astro.props as Props;
 const H = `h${headingLevel}` as 'h2' | 'h3';
 const uid = `rr-table1-${figNo}`;
+const home = variant === 'home';
+const TablesWrap = home ? 'details' : 'div';
 
 const fmt = (digits: number) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const f2 = fmt(2).format;
 const f1 = fmt(1).format;
+const int = new Intl.NumberFormat('en-US').format;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${f2(Math.abs(v))}`;
 
 // Axis in accuracy points. Chosen to hold every value in Table 1 with room.
@@ -32,6 +37,16 @@ const rows = setups.map((s) => ({ ...s, ...table1[s.id] }));
   <div class="fig-head">
     <H id={`${uid}-title`}>A learned policy closes part of the gap between always revising and an oracle</H>
   </div>
+
+  {home && (
+    <p class="t1-take">
+      <span class="big">+{findings.gain}</span>
+      <span class="t1-take-t">
+        accuracy points over always revising across {int(returnOrRevise.questions)} held-out questions (mean of 3
+        training seeds), closing {findings.gapClosed} of the oracle gap across three retrieval setups.
+      </span>
+    </p>
+  )}
 
   <div class="legend">
     <span><span class="mk ret" aria-hidden="true"></span>always return the draft</span>
@@ -59,66 +74,71 @@ const rows = setups.map((s) => ({ ...s, ...table1[s.id] }));
   </div>
   <p class="axis-t" aria-hidden="true">Test accuracy, Llama 3.1 8B Instruct</p>
 
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Table 1, panel A, as reported">
-    <table class="data-table">
-      <caption>Panel A. Accuracy and outcome rates (%), 25,870 test questions per setup</caption>
-      <thead>
-        <tr>
-          <th scope="col">Setup</th>
-          <th scope="col" class="num">Repair</th>
-          <th scope="col" class="num">Harm</th>
-          <th scope="col" class="num">Return</th>
-          <th scope="col" class="num">Revise</th>
-          <th scope="col" class="num">Policy</th>
-          <th scope="col" class="num">Oracle</th>
-          <th scope="col" class="num">Gain vs revise</th>
-          <th scope="col" class="num">Gap closed</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr>
-            <th scope="row"><span aria-hidden="true">{r.label}</span><span class="vh">{r.spoken}</span></th>
-            <td class="num">{f2(r.repair)}</td>
-            <td class="num">{f2(r.harm)}</td>
-            <td class="num">{f2(r.ret)}</td>
-            <td class="num">{f2(r.revise)}</td>
-            <td class="num">{f2(r.policy)} ± {f2(r.policySd)}</td>
-            <td class="num">{f2(r.oracle)}</td>
-            <td class="num">{signed(r.gain)} ± {f2(r.gainSd)}†</td>
-            <td class="num">{f1(r.gapClosed)} ± {f1(r.gapClosedSd)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+  <TablesWrap class:list={['t1-tables', home && 't1-more']}>
+    {home && <summary>Full Table 1 numbers: repair/harm rates and per-setup breakdown</summary>}
+    <div class="t1-tables__inner">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Table 1, panel A, as reported">
+        <table class="data-table">
+          <caption>Panel A. Accuracy and outcome rates (%), 25,870 test questions per setup</caption>
+          <thead>
+            <tr>
+              <th scope="col">Setup</th>
+              <th scope="col" class="num">Repair</th>
+              <th scope="col" class="num">Harm</th>
+              <th scope="col" class="num">Return</th>
+              <th scope="col" class="num">Revise</th>
+              <th scope="col" class="num">Policy</th>
+              <th scope="col" class="num">Oracle</th>
+              <th scope="col" class="num">Gain vs revise</th>
+              <th scope="col" class="num">Gap closed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr>
+                <th scope="row"><span aria-hidden="true">{r.label}</span><span class="vh">{r.spoken}</span></th>
+                <td class="num">{f2(r.repair)}</td>
+                <td class="num">{f2(r.harm)}</td>
+                <td class="num">{f2(r.ret)}</td>
+                <td class="num">{f2(r.revise)}</td>
+                <td class="num">{f2(r.policy)} ± {f2(r.policySd)}</td>
+                <td class="num">{f2(r.oracle)}</td>
+                <td class="num">{signed(r.gain)} ± {f2(r.gainSd)}†</td>
+                <td class="num">{f1(r.gapClosed)} ± {f1(r.gapClosedSd)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Table 1, panel B, as reported">
-    <table class="data-table">
-      <caption>Panel B. What the policy revises (%), mean over three training seeds</caption>
-      <thead>
-        <tr>
-          <th scope="col">Setup</th>
-          <th scope="col" class="num">Revises, of all questions</th>
-          <th scope="col" class="num">Of the repairs</th>
-          <th scope="col" class="num">Of the harms</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr>
-            <th scope="row"><span aria-hidden="true">{r.label}</span><span class="vh">{r.spoken}</span></th>
-            <td class="num">{f1(r.revisionRate)}</td>
-            <td class="num">{f1(r.repairsRevised)}</td>
-            <td class="num">{f1(r.harmsRevised)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Table 1, panel B, as reported">
+        <table class="data-table">
+          <caption>Panel B. What the policy revises (%), mean over three training seeds</caption>
+          <thead>
+            <tr>
+              <th scope="col">Setup</th>
+              <th scope="col" class="num">Revises, of all questions</th>
+              <th scope="col" class="num">Of the repairs</th>
+              <th scope="col" class="num">Of the harms</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr>
+                <th scope="row"><span aria-hidden="true">{r.label}</span><span class="vh">{r.spoken}</span></th>
+                <td class="num">{f1(r.revisionRate)}</td>
+                <td class="num">{f1(r.repairsRevised)}</td>
+                <td class="num">{f1(r.harmsRevised)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </TablesWrap>
 
   <figcaption>
-    Table 1 of the preprint (§5.1–5.2). Repair and harm are the share of questions that revision
+    Table 1 of the preprint (§5.1–5.2, not peer-reviewed). Repair and harm are the share of questions that revision
     turns from wrong to right and from right to wrong. The oracle picks the better branch for every question; its gap over
     always revising equals the harm rate. Gap closed is the policy’s gain over always revising divided by that gap. Policy
     cells are the mean ± SD over three training seeds; † marks the paper’s run-level significance test. The policy is a
@@ -131,6 +151,61 @@ const rows = setups.map((s) => ({ ...s, ...table1[s.id] }));
     display: grid;
     gap: 14px;
     min-width: 0;
+  }
+
+  .t1-take {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+  }
+
+  .t1-take .big {
+    font-size: 34px;
+    white-space: nowrap;
+  }
+
+  .t1-take-t {
+    flex: 1 1 28ch;
+    max-width: 60ch;
+    font-size: 15.5px;
+    line-height: 1.45;
+  }
+
+  @media (min-width: 720px) {
+    .t1-take .big {
+      font-size: 40px;
+    }
+  }
+
+  .t1-tables__inner {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .t1-more {
+    border-top: 1px solid var(--grid);
+    padding-top: 8px;
+  }
+
+  .t1-more > summary {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .t1-more > summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .t1-more[open] .t1-tables__inner {
+    margin-top: 10px;
   }
 
   .mk {

@@ -19,7 +19,7 @@ interface LayoutProps {
 const { title, description = defaultDescription, ogImage, structuredData, noindex = false }: LayoutProps =
   Astro.props;
 
-const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · Machine learning researcher`;
+const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · Machine learning researcher and engineer`;
 const canonicalUrl = !noindex && Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 const homeHref = import.meta.env.BASE_URL;
 const resumeHref = `${homeHref}resume.pdf`;
@@ -38,7 +38,7 @@ const ogImageUrl = ogImage
       ? new URL(ogImage.src, Astro.site).href
       : ogImage.src
   : defaultOgImage;
-const ogImageAlt = `${siteName}: machine learning researcher; PhD, Ohio State`;
+const ogImageAlt = `${siteName}: machine learning researcher and engineer; PhD, Ohio State`;
 
 const normalizePath = (path: string) => (path.endsWith('/') ? path : `${path}/`);
 const currentPath = normalizePath(Astro.url.pathname);

@@ -2,11 +2,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AbstainFigure from '../components/figures/AbstainFigure.astro';
 import ImageryFigure from '../components/figures/ImageryFigure.astro';
+import PolicyTable1 from '../components/figures/rr/PolicyTable1.astro';
 import { getCollection, getEntry } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { links, person } from '../data/site';
 import { currentRole, evaluationSentence, rules, stack } from '../data/home';
-import { imagery, rejectOption, returnOrRevise } from '../data/paper-figures';
+import {
+  findings,
+  humanAudit,
+  imagery,
+  judgeAgreement,
+  rejectOption,
+  returnOrRevise,
+} from '../data/paper-figures';
 import { PERSON_ID, WEBSITE_ID, artifactNode, graph, personNode, publicationNode, websiteNode } from '../utils/schema';
 
 const base = import.meta.env.BASE_URL;
@@ -17,7 +25,6 @@ const experience = await getEntry('pages', 'experience');
 const education = experience?.data.education ?? [];
 const publicationEntries = await getCollection('publications', ({ data }) => !data.draft);
 const byId = new Map(publicationEntries.map((entry) => [entry.id, entry]));
-const peerReviewed = publicationEntries.filter((entry) => !entry.data.preprint);
 const artifactEntries = (await getCollection('artifacts')).sort((a, b) => a.id.localeCompare(b.id));
 
 // The paper index on the first screen: the reject-option line first, then by thread.
@@ -38,7 +45,7 @@ const shortTitle: Record<string, string> = {
 };
 const venueLine: Record<string, string> = {
   'learning-when-to-say-i-dont-know': 'ISVC 2022 conference · first author · Springer Best Paper Award',
-  'naturally-constrained-reject-option-classification': 'Machine Vision and Applications 2025 · journal extension of the ISVC paper · first author',
+  'naturally-constrained-reject-option-classification': 'Machine Vision and Applications 2025 · journal extension · first author',
   'assessing-imagery-in-multimodal-mt': 'WMT 2024 conference · first author',
   'framework-for-semi-automatic-collection': 'ICCV 2021 Workshop · first author',
 };
@@ -46,10 +53,12 @@ const venueLine: Record<string, string> = {
 const isvc = byId.get('learning-when-to-say-i-dont-know');
 const mva = byId.get('naturally-constrained-reject-option-classification');
 const wmt = byId.get('assessing-imagery-in-multimodal-mt');
+const rr = byId.get('adaptive-qa-abstention');
 const doiHref = (entry?: CollectionEntry<'publications'>) =>
   entry?.data.doi ? `https://doi.org/${entry.data.doi}` : entry?.data.external;
 
 const pct = (value: number) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value)}%`;
+const int = new Intl.NumberFormat('en-US').format;
 
 const siteOrigin = Astro.site?.href ?? 'https://nmotlagh.github.io/';
 const structuredData = graph([
@@ -58,14 +67,14 @@ const structuredData = graph([
     '@type': 'ProfilePage',
     '@id': `${siteOrigin}#profile`,
     url: siteOrigin,
-    name: `${person.name}: machine learning researcher`,
+    name: `${person.name}: machine learning researcher and engineer`,
     isPartOf: { '@id': WEBSITE_ID },
     about: { '@id': PERSON_ID },
     mainEntity: { '@id': PERSON_ID },
     inLanguage: 'en-US',
   },
   personNode(education),
-  ...peerReviewed.map(publicationNode),
+  ...publicationEntries.map(publicationNode),
   ...artifactEntries.map(artifactNode),
 ]);
 ---
@@ -77,18 +86,18 @@ const structuredData = graph([
         <h1 id="name">{person.name}</h1>
         <p class="intro__pitch">{person.pitch}</p>
         <ul class="intro__proof">
-          <li>PhD, Ohio State, conferred August 2026</li>
-          <li>Four first-author peer-reviewed papers: two conference, one journal, one workshop</li>
+          <li>PhD, Ohio State (August 2026)</li>
+          <li>4 first-author peer-reviewed papers + 2026 RAG preprint</li>
           <li>Springer Best Paper Award, ISVC 2022</li>
         </ul>
         <p class="intro__now">
           <b>Now:</b> {currentRole.title} at {currentRole.org}, supporting the Air Force Research Laboratory. I develop
-          synthetic question-answer datasets from domain-specific documents and train QA models, owning the full pipeline
-          from data generation through training and evaluation.
+          synthetic question-answer datasets from domain-specific documents, train QA models, and own the full pipeline
+          from data generation through training and LLM-judge evaluation on Slurm.
         </p>
-        <p class="intro__tools"><b>Tools:</b> {stack.join(' · ')}.</p>
+        <p class="intro__tools"><b>Stack:</b> {stack.join(' · ')}.</p>
         <p class="intro__status">
-          <b>Available now.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to relocating.
+          <b>{person.availability}.</b> {person.citizenship}; no visa sponsorship needed. Columbus, Ohio; open to relocating.
         </p>
         <p class="intro__focus">{person.focus}.</p>
         <ul class="tlinks" aria-label="Contact and profiles">
@@ -96,11 +105,12 @@ const structuredData = graph([
           <li><a href={resumeHref} data-analytics-event="Resume">Resume (PDF)</a></li>
           <li><a href={links.scholar}>Google Scholar</a></li>
           <li><a href={links.github}>GitHub</a></li>
+          <li><a href={links.linkedin}>LinkedIn</a></li>
         </ul>
       </div>
 
       <nav class="intro__papers" aria-labelledby="papers-title">
-        <h2 id="papers-title">Peer-reviewed papers</h2>
+        <h2 id="papers-title">Research</h2>
         <ol>
           {indexPapers.map((entry) => (
             <li>
@@ -111,21 +121,27 @@ const structuredData = graph([
         </ol>
         <p class="intro__pre">
           <span class="st pre">Preprint, not peer-reviewed</span>{' '}
-          <a href={returnOrRevise.page}>Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a> (arXiv, 2026)
+          <a href="#recoverability">Return or Revise? Learning When Revision Helps Retrieval-Augmented QA</a> (arXiv, 2026)
         </p>
         <p class="plinks">
-          <a href={`${base}publications/`}>All publications and code</a>
+          <a href={`${base}publications/`}>All papers and public code</a>
         </p>
       </nav>
     </section>
 
     <section class="plate lead" id="reject-option" aria-labelledby="reject-title">
       <div class="lead__head">
-        <h2 id="reject-title">Deciding when a classifier should decline to answer</h2>
+        <ul class="status">
+          <li class="st">Peer-reviewed</li>
+          <li class="st plain">Springer Best Paper Award</li>
+          <li class="st code">Public code</li>
+        </ul>
+        <h2 id="reject-title">When to abstain: deciding when a classifier should say “I don’t know”</h2>
         <p class="muted">
-          A model that must always answer has no way to say it is unsure. My ISVC 2022 paper gives a classifier a rule
-          for when to say “I don’t know”: keep setting aside its least confident answers only while the ones set aside
-          are no better than a coin flip. It needs no rejection cost or coverage target, only one setting, a significance level.
+          A model that must always answer has no way to express uncertainty. My ISVC 2022 paper learns per-class
+          thresholds from held-out data: keep declining the least confident predictions only while the declined set is
+          no better than a coin flip. It requires no hand-set rejection cost or coverage target—only a single
+          significance level.
         </p>
       </div>
 
@@ -154,8 +170,8 @@ const structuredData = graph([
               </div>
             </div>
             <p class="muted small">
-              Both at δ = .05. The live figure re-runs the rule in 2026 on a newer model with one threshold for all classes (the paper
-              learns one per class); its numbers are the figure’s, not the paper’s.
+              Both at δ = .05. The live figure re-runs the rule in 2026 on a frozen DINOv2 ViT-S/14 linear probe with
+              one global threshold (the paper learns one per class); its numbers are the demo’s, not the paper’s.
             </p>
           </div>
 
@@ -163,7 +179,7 @@ const structuredData = graph([
             <article class="entry">
               <h3><a href={paperHref(isvc.id)}>{isvc.data.title}</a></h3>
               <p class="entry__by"><b>N. Kashani Motlagh</b> (first author), J. Davis, T. Anderson, J. Gwinnup. ISVC 2022.</p>
-              <p class="small"><b>My part:</b> I developed the method.</p>
+              <p class="small"><b>My part:</b> I developed the per-class abstention method.</p>
               <ul class="status">
                 <li class="st">Peer-reviewed</li>
                 <li class="st plain">Springer Best Paper Award</li>
@@ -173,6 +189,7 @@ const structuredData = graph([
                 <li><a href={isvc.data.external}>Paper</a></li>
                 {isvc.data.arxiv && <li><a href={isvc.data.arxiv}>arXiv</a></li>}
                 <li><a href={rejectOption.code}>Code</a></li>
+                <li><a href={rejectOption.rerunCode}>2026 ViT re-run</a></li>
               </ul>
             </article>
           )}
@@ -180,11 +197,11 @@ const structuredData = graph([
           {mva && (
             <article class="entry">
               <h3><a href={paperHref(mva.id)}>{mva.data.title}</a></h3>
-              <p class="entry__by">Journal extension of the ISVC paper. Machine Vision and Applications, 2025. Same authors, first author.</p>
+              <p class="entry__by">Journal extension of ISVC 2022. Machine Vision and Applications, 2025. Same authors, first author.</p>
               <p class="small">
-                Tests the rule from 2 to 1,000 classes, on image and text benchmarks and twelve synthetic variants, and reports
-                accuracy on answered inputs, accuracy on declined inputs and coverage separately. <b>My part:</b> I built
-                the end-to-end training procedure.
+                Evaluates the rule from 2 to 1,000 classes across image, text, and twelve synthetic benchmarks, reporting
+                selective accuracy, declined accuracy, and coverage separately. <b>My part:</b> I built the end-to-end
+                training procedure.
               </p>
               <ul class="status">
                 <li class="st">Peer-reviewed journal</li>
@@ -201,9 +218,78 @@ const structuredData = graph([
       </div>
     </section>
 
+    <section class="plate lead" id="recoverability" aria-labelledby="recoverability-title">
+      <div class="lead__head">
+        <ul class="status">
+          <li class="st pre">Preprint, not peer-reviewed</li>
+        </ul>
+        <h2 id="recoverability-title">When to revise: deciding whether RAG revision helps or hurts</h2>
+        <p class="muted">
+          Revising an LLM’s draft with retrieved passages can repair a wrong answer or harm a right one, and average
+          accuracy hides both. Across {int(returnOrRevise.questions)} held-out questions (including unseen PopQA), this
+          dissertation capstone grades both branches per question and trains LoRA policies to predict recoverability
+          before paying for revision.
+        </p>
+      </div>
+
+      <div class="lead__grid">
+        <div class="lead__figure">
+          <PolicyTable1 figNo={1} headingLevel={3} variant="home" />
+        </div>
+
+        <aside class="lead__side" aria-label="Audit and paper details for Return or Revise?">
+          <div class="key">
+            <p class="key__label">Audit and critical finding</p>
+            <div class="key__pair">
+              <div>
+                <span class="big">{judgeAgreement.perAnswer}</span>
+                <p class="small">
+                  per-answer agreement between {returnOrRevise.primaryJudge} and {returnOrRevise.secondJudge} across
+                  {' '}{int(returnOrRevise.questions)} test pairs (κ = {judgeAgreement.perAnswerKappa}).
+                </p>
+              </div>
+              <div>
+                <span class="big">{humanAudit.rows[2].agree}%</span>
+                <p class="small">
+                  outcome agreement against a blind non-author human annotator across {int(humanAudit.answers)} graded
+                  answers (κ = {humanAudit.rows[2].kappa}).
+                </p>
+              </div>
+            </div>
+            <p class="small">
+              <b>Why negative findings matter here:</b> learned policies still apply {findings.harmsStillRevisedExact} of
+              harmful revisions, and routing between the draft and a draft-free standard-RAG answer beats revision by
+              {' '}{findings.ragBeatsRevisionLlama} on Llama 3.1 8B and {findings.ragBeatsRevisionOlmo} on OLMo 3 7B.
+            </p>
+          </div>
+
+          {rr && (
+            <article class="entry">
+              <h3><a href={paperHref(rr.id)}>{rr.data.title}</a></h3>
+              <p class="entry__by"><b>N. Kashani Motlagh</b> (first author), T. Anderson, J. Gwinnup, G. Erdmann. arXiv:2609.30087, September 2026.</p>
+              <p class="small">
+                <b>My part:</b> I built the paired-outcome evaluation pipeline, fine-tuned the LoRA return-or-revise
+                policies, and ran the retrieval, generator, and judge-audit experiments (PyTorch, HF Transformers,
+                vLLM, FAISS, Slurm).
+              </p>
+              <ul class="status">
+                <li class="st pre">Preprint, not peer-reviewed</li>
+                <li class="st plain">Code release pending approval</li>
+              </ul>
+              <ul class="plinks">
+                <li><a href={paperHref(rr.id)}>All 4 figures &amp; audit</a></li>
+                <li><a href={returnOrRevise.arxiv} rel="noopener">arXiv</a></li>
+                <li><a href={returnOrRevise.pdf} rel="noopener">PDF</a></li>
+              </ul>
+            </article>
+          )}
+        </aside>
+      </div>
+    </section>
+
     <div class="row two">
       <section class="plate" id="imagery" aria-labelledby="imagery-title">
-        <h2 id="imagery-title" class="plate-title">Testing whether a model uses its evidence</h2>
+        <h2 id="imagery-title" class="plate-title">When evidence matters: testing whether a multimodal model uses the image</h2>
         <ImageryFigure figNo={2} headingLevel={3} />
         {wmt && (
           <article class="entry entry--rule">
@@ -215,7 +301,7 @@ const structuredData = graph([
             </p>
             <ul class="status"><li class="st">Peer-reviewed</li></ul>
             <ul class="plinks">
-              <li><a href={imagery.paper}>Paper (PDF)</a></li>
+              <li><a href={imagery.paper} rel="noopener">Paper (PDF)</a></li>
               <li><a href={paperHref(wmt.id)}>Details</a></li>
             </ul>
           </article>
@@ -223,44 +309,49 @@ const structuredData = graph([
       </section>
 
       <div class="col-stack">
-      <section class="plate" id="now" aria-labelledby="now-title">
-        <h2 id="now-title" class="plate-title">Now: question answering on domain-specific documents</h2>
-        <div class="role">
-          <h3>{currentRole.title}, {currentRole.org}</h3>
-          <p class="muted small">{currentRole.context}</p>
-          <ul class="role__list">
-            {currentRole.bullets.map((bullet) => <li>{bullet}</li>)}
-          </ul>
-          <p class="small">{evaluationSentence('I')}</p>
-        </div>
-        <div class="stack">
-          <h3>Tools I use</h3>
-          <ul>
-            {stack.map((tool) => <li>{tool}</li>)}
-          </ul>
-        </div>
-        <div class="before">
-          <h3>Research background</h3>
-          <p class="small">
-            Graduate Research Associate in Ohio State’s Computer Vision Lab (2021–2026), advised by Prof. Jim Davis.
-            Five summers of AFRL-sponsored research (2020–2024): reject-option methods for translation and
-            classifier training, and self-supervised models.
-          </p>
-          <p class="plinks"><a href={`${base}about/#experience`}>Full experience</a></p>
-        </div>
-      </section>
-      <section class="plate" id="how" aria-labelledby="how-title">
-        <h2 id="how-title" class="plate-title">How I work</h2>
-        <ol class="rules">
-          {rules.map((rule) => (
-            <li>
-              <h3>{rule.rule}</h3>
-              <p class="small muted">{rule.detail}</p>
-              <a class="rules__ev" href={rule.evidence.href}>{rule.evidence.label}</a>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <section class="plate" id="now" aria-labelledby="now-title">
+          <h2 id="now-title" class="plate-title">Now: end-to-end QA data, training, and evaluation</h2>
+          <div class="role">
+            <h3>{currentRole.title}, {currentRole.org}</h3>
+            <p class="muted small">{currentRole.context}</p>
+            <ul class="role__list">
+              {currentRole.bullets.map((bullet) => <li>{bullet}</li>)}
+            </ul>
+            <p class="small">{evaluationSentence('I')}</p>
+          </div>
+          <div class="stack">
+            <h3>Stack</h3>
+            <ul>
+              {stack.map((tool) => <li>{tool}</li>)}
+            </ul>
+          </div>
+          <div class="before">
+            <h3>Public engineering &amp; background</h3>
+            <p class="small">
+              Graduate Research Associate in Ohio State’s Computer Vision Lab (2021–2026, Prof. Jim Davis), preceded by
+              five summers of AFRL-sponsored research in self-supervised vision, reject-option beam search, and remote
+              sensing. Public 2026 engineering work includes a fast NumPy B-CDF re-run on four frozen vision backbones
+              (37 parity tests) and a single-package rebuild of my temporal satellite pipeline (410 tests).
+            </p>
+            <ul class="plinks">
+              <li><a href={`${base}about/#experience`}>Full experience</a></li>
+              <li><a href={`${base}publications/#code`}>Public code</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="plate" id="how" aria-labelledby="how-title">
+          <h2 id="how-title" class="plate-title">How I work</h2>
+          <ol class="rules">
+            {rules.map((rule) => (
+              <li>
+                <h3>{rule.rule}</h3>
+                <p class="small muted">{rule.detail}</p>
+                <a class="rules__ev" href={rule.evidence.href}>{rule.evidence.label}</a>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </div>
 
@@ -268,11 +359,11 @@ const structuredData = graph([
       <div>
         <h2 id="contact-title">Get in touch</h2>
         <p class="muted">
-          Hiring for research science or research engineering? Email is the fastest way to reach me.
+          Hiring for research, post-training, evaluation, or applied ML roles? Email is the fastest way to reach me.
         </p>
         <a class="contact__mail" href={links.email} data-analytics-event="Email">{person.email}</a>
         <ul class="plinks">
-          <li><a href={resumeHref}>Resume (PDF)</a></li>
+          <li><a href={resumeHref} data-analytics-event="Resume">Resume (PDF)</a></li>
           <li><a href={links.scholar}>Google Scholar</a></li>
           <li><a href={links.github}>GitHub</a></li>
           <li><a href={links.linkedin}>LinkedIn</a></li>
@@ -280,14 +371,15 @@ const structuredData = graph([
         </ul>
       </div>
       <dl class="contact__facts">
-        <div><dt>Status</dt><dd><b>Available now</b></dd></div>
+        <div><dt>Status</dt><dd><b>{person.availability}</b></dd></div>
+        <div><dt>Roles</dt><dd>{person.focus}.</dd></div>
         <div><dt>Based</dt><dd>Columbus, Ohio. Open to relocating.</dd></div>
         <div><dt>Work authorization</dt><dd>{person.citizenship}; no visa sponsorship needed.</dd></div>
         <div>
           <dt>Education</dt>
-          <dd>PhD (2026), M.S. (2025) and B.S. with Honors (2021) in Computer Science and Engineering, Ohio State.</dd>
+          <dd>PhD (2026), M.S. (2025), and B.S. with Honors (2021) in Computer Science and Engineering, Ohio State.</dd>
         </div>
-        <div><dt>Service</dt><dd>Reviewer for CVPR (2022, 2023), ICCV (2023) and ECCV (2022).</dd></div>
+        <div><dt>Service</dt><dd>Reviewer for CVPR (2022, 2023), ICCV (2023), and ECCV (2022).</dd></div>
       </dl>
     </section>
   </div>
@@ -472,10 +564,10 @@ const structuredData = graph([
     margin-right: 4px;
   }
 
-  /* ---------------------------------------------------- lead plate */
+  /* ---------------------------------------------------- lead plates */
   .lead__head {
     display: grid;
-    gap: 6px;
+    gap: 8px;
     max-width: 72ch;
     margin-bottom: 18px;
   }
@@ -504,7 +596,7 @@ const structuredData = graph([
 
   .key {
     display: grid;
-    gap: 6px;
+    gap: 8px;
     border-top: 2px solid var(--rule);
     padding-top: 10px;
   }
@@ -527,12 +619,12 @@ const structuredData = graph([
   }
 
   .key .big {
-    font-size: 36px;
+    font-size: 28px;
   }
 
   @media (min-width: 720px) {
     .key .big {
-      font-size: 40px;
+      font-size: 34px;
     }
   }
 

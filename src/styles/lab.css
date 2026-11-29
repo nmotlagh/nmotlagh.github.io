@@ -3,7 +3,7 @@
  * one colour pair for the decision every figure shows: blue = answered,
  * vermillion = declined (Okabe-Ito, safe for common colour-vision
  * deficiencies). Solid = right, hatched = wrong, so colour is never the only cue.
- * Square corners, hairlines, no shadows. See directions/research-lab/STYLE.md.
+ * Square corners, hairlines, no shadows. See DESIGN.md.
  */
 
 :root {

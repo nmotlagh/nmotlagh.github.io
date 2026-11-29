@@ -1,14 +1,16 @@
 ---
 title: "About"
-updated: "2026-11-08"
+updated: "2026-11-22"
 ---
 
-I’m a machine learning researcher and engineer with a PhD in Computer Science and Engineering from The Ohio State University (August 2026), advised by Prof. Jim Davis. I have four first-author peer-reviewed papers, including work on when a classifier should decline to answer and on whether a translation model uses the image it is given. One of them won the Springer Best Paper Award at ISVC 2022.
+I’m a machine learning researcher and engineer with a PhD in Computer Science and Engineering from The Ohio State University (August 2026), advised by Prof. Jim Davis, with graduate minors in Mathematics and High-Performance Computing. I have four first-author peer-reviewed papers—including the Springer Best Paper Award at ISVC 2022—and a 2026 arXiv preprint on retrieval-augmented QA revision.
 
-For classification, I studied when a model should say “I don’t know”, using thresholds learned from validation data by a significance test, with no hand-set rejection cost or coverage target ([ISVC 2022](/publications/learning-when-to-say-i-dont-know/); [Machine Vision and Applications 2025](/publications/naturally-constrained-reject-option-classification/)). For multimodal translation, I held the candidate translation fixed, swapped only the image, and wrote down the study’s limits ([WMT 2024](/publications/assessing-imagery-in-multimodal-mt/)).
+My dissertation, *Answering Under Uncertainty: Abstention, Ambiguity, and Recoverability*, connects three reliability questions across computer vision and language models:
 
-Since May 2025 I’ve been a Computer Engineer II at DCS Corp, supporting the Air Force Research Laboratory. I develop synthetic question-answer datasets from domain-specific documents and train QA models. I own the full pipeline from data generation through training and evaluation, using Slurm in high-performance computing environments. I evaluate the QA models with qualitative review of their outputs and quantitative scoring by automatic LLM judges.
+- **When should a model abstain?** I developed per-class reject-option thresholds learned from validation data via a binomial significance test, requiring no hand-set rejection cost or coverage target ([ISVC 2022](/publications/learning-when-to-say-i-dont-know/); [Machine Vision and Applications 2025](/publications/naturally-constrained-reject-option-classification/)).
+- **Does a multimodal model actually use its evidence?** I designed ImageCoMMuTE to isolate visual grounding by holding a candidate translation fixed and swapping matched versus mismatched images ([WMT 2024](/publications/assessing-imagery-in-multimodal-mt/)).
+- **When does revising a RAG answer help or hurt?** In [Return or Revise?](/publications/adaptive-qa-abstention/) (arXiv:2609.30087, preprint, not peer-reviewed), I built a paired-outcome evaluation across 25,870 held-out questions, fine-tuned LoRA return-or-revise policies, compared them against draft-free RAG, and audited the automated LLM judge against a second judge and a blind human annotator.
 
-My work on when revising a retrieval-augmented answer helps or hurts is a preprint, not peer-reviewed: [Return or Revise?](/publications/adaptive-qa-abstention/) (arXiv, 2026). My hands-on tools are Python and PyTorch, Hugging Face Transformers, LoRA fine-tuning, vLLM, FAISS, and Slurm with Singularity containers.
+Since May 2025 I’ve been a Computer Engineer II at DCS Corp, supporting the Air Force Research Laboratory. I develop synthetic question-answer datasets from domain-specific documents and train QA models, owning the full pipeline from data generation through training and evaluation on Slurm HPC clusters. I evaluate the QA models with qualitative review of their outputs and quantitative scoring by automatic LLM judges. My hands-on stack spans Python, PyTorch, Hugging Face Transformers, LoRA fine-tuning, vLLM, FAISS, and Slurm with Singularity containers.
 
-I’m available now. I’m based in Columbus, Ohio, open to relocating, and a U.S. citizen, so no visa sponsorship is needed. Email me at [nmotlagh@gmail.com](mailto:nmotlagh@gmail.com).
+I’m available now for Research Scientist, Research Engineer, Member of Technical Staff, Applied Scientist, and ML Engineer roles. I’m based in Columbus, Ohio, open to relocating, and a U.S. citizen, so no visa sponsorship is needed. Email me at [nmotlagh@gmail.com](mailto:nmotlagh@gmail.com).

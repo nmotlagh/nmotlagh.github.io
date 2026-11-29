@@ -10,7 +10,7 @@
   "reproduce": [
     "Learn per-class reject thresholds from precomputed classifier logits and labels.",
     "Evaluate selective accuracy, reject accuracy, and coverage for the learned thresholds.",
-    "Run the included calibration and threshold-analysis utilities; no coverage-curve exporter is bundled."
+    "Run the included calibration and threshold-analysis utilities."
   ],
   "tiesTo": [
     "learning-when-to-say-i-dont-know",
