@@ -122,7 +122,6 @@ npm run preview          # Serve production build locally
 ## Content & Deployment Notes
 - Update the About and Experience content in `src/content/pages/`.
 - Publications belong in `src/content/publications/` with validated frontmatter.
-- Pushing to `main` triggers the GitHub Pages workflow and publishes `dist/`.
 
 ## UI Guidelines
 
@@ -159,5 +158,4 @@ host.
   `npm run preview` or `npm run dev` (port 4321) when the change is visual.
 - Keep `public/resume.pdf` and personal contact details out of logs and PR
   comments unless the change is specifically about that file.
-- Pushing to `main` deploys via `.github/workflows/deploy.yml`. Do not invent
-  a second deploy path.
+- Do not invent a second deploy path (see Deployment above).
