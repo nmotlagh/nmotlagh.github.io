@@ -118,6 +118,7 @@ npm run preview          # Serve production build locally
 - Commit messages are short and lowercase (for example, `updated resume`, `add interactive water landing`, `refresh palette and layout`).
 - PRs should include a concise summary, list content or visual changes, and add screenshots for UI updates.
 - Link related issues when applicable and mention whether `npm run build` was run.
+- Keep `public/resume.pdf` contents and personal contact details out of logs and PR comments.
 
 ## Content & Deployment Notes
 - Update the About and Experience content in `src/content/pages/`.
@@ -146,16 +147,3 @@ is not listed here. These are the points that are easy to miss on this site:
 - The Theming section above overrides general habits: no drop shadows, rounded corners or colour-fade
   gradients. The hatch fills and inset hairlines in `lab.css` are built from gradients and inset shadows and
   stay.
-
-## Cursor Cloud specific instructions
-
-Cloud Agents run on CPU Ubuntu VMs. They can install Node, build the static
-site, and preview it; they must not treat a Cloud VM as the live GitHub Pages
-host.
-
-- Use Node 24 (Astro 7 needs 22.12 or newer). Install with `npm ci`.
-- Verify with `npx astro check` and `npm run build`. Spot-check with
-  `npm run preview` or `npm run dev` (port 4321) when the change is visual.
-- Keep `public/resume.pdf` and personal contact details out of logs and PR
-  comments unless the change is specifically about that file.
-- Do not invent a second deploy path (see Deployment above).
