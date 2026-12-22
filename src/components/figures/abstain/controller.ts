@@ -60,6 +60,7 @@ const loadModel = () =>
 function mount(root: HTMLElement) {
   const q = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-af="${name}"]`);
   const hist = q('hist')!;
+  const compact = root.dataset.variant === 'home';
   const track = q('track')!;
   const note = q('note')!;
   const reset = q<HTMLButtonElement>('reset')!;
@@ -104,7 +105,7 @@ function mount(root: HTMLElement) {
     const L = splitAt(D.test.right, D.test.wrong, learned);
     const tx = texts(s, D.test.right.length, M.nVal, t, learned, delta);
 
-    hist.innerHTML = histSvg(Math.max(240, Math.round(hist.clientWidth)), M.hist, t, learned, s, 'c');
+    hist.innerHTML = histSvg(Math.max(240, hist.clientWidth), M.hist, t, learned, s, 'c', { compact });
     track.setAttribute('aria-valuetext', tx.valueText);
     note.textContent = tx.note;
     reset.hidden = tx.atLearned;
@@ -120,7 +121,7 @@ function mount(root: HTMLElement) {
     const k = countAtMost(S.score, t);
     if (k !== stripK) {
       stripK = k;
-      if (strip) strip.innerHTML = stripHtml(sprite, S, D.classes, k);
+      if (strip) strip.innerHTML = stripHtml(sprite, S, D.classes, k, false, compact ? 2 : 6);
       if (wall) {
         const g = wallCut(k, S.cols, Math.ceil(S.score.length / S.cols));
         const set = (name: string, pts: string) => wall.querySelector(`[data-af="${name}"]`)?.setAttribute('points', pts);
@@ -336,14 +337,14 @@ function mount(root: HTMLElement) {
 
   // ------------------------------------------------------------- resize
 
-  let lastW = root.clientWidth;
+  let lastW = hist.clientWidth;
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => {
-      const w = root.clientWidth;
+      const w = hist.clientWidth;
       if (w === lastW) return;
       lastW = w;
       schedule();
-    }).observe(root);
+    }).observe(hist);
   }
 
   root.classList.add('is-live');

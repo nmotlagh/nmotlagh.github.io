@@ -4,6 +4,8 @@
 // The default state (δ = .05, learned line) is rendered here at build time, so
 // the figure reads with JavaScript off; abstain/controller.ts makes it live and
 // imports the data only when the figure nears the viewport.
+import Arrow from '../../assets/bootstrap-icons/arrow-up-right.svg';
+import { rejectOption } from '../../data/paper-figures';
 import demo from '../../data/abstain-demo.json';
 import { binomHalfCdf, countAtMost, learnThreshold, looksLikeCoinFlip, splitAt } from '../../lib/abstain';
 import {
@@ -26,9 +28,8 @@ import {
 } from '../../lib/abstain-fig';
 
 interface Props {
-  /** 'home': threshold histogram + three readouts, with δ and the setup behind a disclosure.
-   *  'paper': everything in 'home' plus the answer-all readout, the accuracy–coverage curve, the
-   *  images nearest the line, the 1,000-image wall and the coin-flip test, all open. */
+  /** The homepage shows a compact histogram and predictions nearest the line.
+   *  The paper adds axes, the coverage curve, image wall and coin-flip test. */
   variant?: 'home' | 'paper';
   /** Heading level for the figure title; panel titles sit one level below. */
   headingLevel?: 2 | 3;
@@ -46,14 +47,14 @@ const learned = learnThreshold(demo.val.right, demo.val.wrong, delta);
 const s = splitAt(demo.test.right, demo.test.wrong, learned);
 const tx = texts(s, demo.test.right.length, nVal, learned, learned, delta);
 const hist = histOf(demo.test.right, demo.test.wrong);
+const histogram = (width: number, id: string) =>
+  histSvg(width, hist, learned, learned, s, id, { compact: !paper, cls: `v-${id}` });
 const curve = curveOf(demo.test.right, demo.test.wrong);
 const k = countAtMost(demo.sample.score, learned);
 const nSample = demo.sample.score.length;
 const f = fracOf(learned);
 const deltaId = (d: number) => `af-d${String(d).slice(2)}`;
 const coinPass = looksLikeCoinFlip(s.declinedRight, s.declined, delta);
-// On the homepage the method's one knob and the setup sit behind a disclosure; the
-// curve, the images and the extra panels live on the paper page, which shows everything.
 const More = paper ? 'div' : 'details';
 const pctOf = (v: number) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(v * 100)}%`;
 const baseAcc = demo.test.right.length / nTest;
@@ -82,161 +83,214 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     </defs>
   </svg>
 
-  <div class="fig-head">
-    <Title id="af-title">When should a classifier say “I don’t know”?</Title>
-  </div>
-
-  <p class="af-take">
-    <span class="big">{pctOf(s.selectAcc)}</span>
-    <span class="af-take-t">
-      right on the images it answers, up from {pctOf(baseAcc)} when it must answer all {nf.format(nTest)}. It sets aside the
-      {' '}{pctOf(1 - s.coverage)} it is least sure of, and those are right only {pctOf(s.rejectAcc)} of the time.
-    </span>
-  </p>
-  <div class="legend">
-    <span><i class="sw ans"></i>answered</span>
-    <span><i class="sw dec"></i>declined</span>
-    <span><i class="sw ink"></i>solid: right</span>
-    <span><i class="sw hatch"></i>hatched: wrong</span>
-  </div>
-
-  <p class="af-instr">Drag the line, or use the arrow keys, to make the model decline more or less.</p>
-  <noscript>
-    <p class="af-instr af-instr--static">A static view at δ = .05. Turn on JavaScript to move the line or change δ.</p>
-    <style is:inline>.af-instr:not(.af-instr--static){display:none}</style>
-  </noscript>
-
-  <div
-    class="af-hist"
-    data-af="hist"
-    role="img"
-    aria-label={`Histogram of the ${nf.format(nTest)} test images by the model’s confidence in its prediction, on a log-odds scale. Wrong predictions, hatched, gather at low confidence. Bars left of the line are declined, bars right of it answered; the counts are in the readouts below.`}
-  >
-    <Fragment set:html={histSvg(860, hist, learned, learned, s, 'w', 'v-w')} />
-    <Fragment set:html={histSvg(358, hist, learned, learned, s, 'n', 'v-n')} />
-  </div>
-  <div class="af-track" data-af="track" aria-hidden="true" style={`--f: ${f}`}>
-    <span class="af-fill dec"></span><span class="af-fill ans"></span>
-    <span class="af-thumbpos"><span class="af-thumb"></span></span>
-  </div>
-
-  <div class="af-noteline">
-    <p class="af-note" data-af="note">{tx.note}</p>
-    <button class="btn af-reset" type="button" data-af="reset" hidden>Back to the learned line</button>
-  </div>
-  <dl class="readout af-readout">
-    <div>
-      <dt>Answered</dt>
-      <dd><span class="big ans" data-out="cov">{tx.cov}</span><span class="den" data-out="covDen">{tx.covDen}</span></dd>
-    </div>
-    <div>
-      <dt>Accuracy on answered</dt>
-      <dd><span class="big" data-out="sel">{tx.sel}</span><span class="den" data-out="selDen">{tx.selDen}</span></dd>
-    </div>
-    <div>
-      <dt>Accuracy on declined</dt>
-      <dd><span class="big dec" data-out="rej">{tx.rej}</span><span class="den" data-out="rejDen">{tx.rejDen}</span></dd>
-    </div>
-    {paper && (
-      <div>
-        <dt>If it answered everything</dt>
-        <dd><span class="big" data-out="all">{tx.all}</span><span class="den" data-out="allDen">{tx.allDen}</span></dd>
+  {paper ? (
+    <>
+      <div class="fig-head">
+        <Title id="af-title">When should a classifier say “I don’t know”?</Title>
       </div>
-    )}
-  </dl>
-  <p class="vh" data-af="live" aria-live="polite"></p>
-  <More class="af-more" data-af="more">
-  {!paper && <summary>How the line is chosen: the significance level δ and the setup</summary>}
-  <div class="af-controls">
-    <fieldset class="seg af-seg">
-      <legend>Significance δ</legend>
-      <div class="opts">
-        {DELTAS.map((d) => (
-          <>
-            <input type="radio" name="af-delta" id={deltaId(d)} value={d} checked={d === delta} disabled />
-            <label for={deltaId(d)}>{fmtDelta(d)}</label>
-          </>
-        ))}
-      </div>
-    </fieldset>
-  </div>
-  <p class="af-dhint">
-    At δ = .05 the rule keeps declining while the declined images are not significantly better than a coin flip; at
-    δ = .95, only while they are significantly worse than one. Higher δ declines fewer images.
-  </p>
 
-  {paper && (
-  <div class="af-lower">
-    <div class="af-panel">
-      <Sub class="af-sub">Accuracy against coverage</Sub>
-      <div class="af-curve" data-af="curve" role="img" aria-label={curveLabel(s, s, demo.test.right.length / nTest)}>
-        <Fragment set:html={curveSvg(360, curve, s, s, delta)} />
+      <p class="af-take">
+        <span class="big">{pctOf(s.selectAcc)}</span>
+        <span class="af-take-t">
+          right on the images it answers, up from {pctOf(baseAcc)} when it must answer all {nf.format(nTest)}. It sets aside the
+          {' '}{pctOf(1 - s.coverage)} it is least sure of, and those are right only {pctOf(s.rejectAcc)} of the time.
+        </span>
+      </p>
+      <div class="legend">
+        <span><i class="sw ans"></i>answered</span>
+        <span><i class="sw dec"></i>declined</span>
+        <span><i class="sw ink"></i>solid: right</span>
+        <span><i class="sw hatch"></i>hatched: wrong</span>
       </div>
-      <p class="af-pcap">Each threshold is one point on the curve. Ring: the learned line. Dot: the line now.</p>
+
+      <p class="af-instr">Drag the line, or use the arrow keys, to make the model decline more or less.</p>
+      <noscript>
+        <p class="af-instr af-instr--static">A static view at δ = .05. Turn on JavaScript to move the line or change δ.</p>
+        <style is:inline>.af-instr:not(.af-instr--static){display:none}</style>
+      </noscript>
+    </>
+  ) : (
+    <div class="af-intro">
+      <Title id="af-title">When should a model say “I&nbsp;don’t know”?</Title>
+      <p class="af-prompt"><span>Drag right to skip images.</span> Stripes mark errors.</p>
     </div>
-    <div class="af-panel">
-      <Sub class="af-sub">Nearest the line</Sub>
-      <div class="af-strip" data-af="strip">
-        <Fragment set:html={stripHtml(sprite, demo.sample, demo.classes, k, !paper)} />
-      </div>
-      <p class="af-pcap">From {nf.format(nSample)} of the test images, 32 × 32 pixels each. Each label is the model’s answer.</p>
-    </div>
-  </div>
   )}
 
-  {
-    paper && (
-      <div class="af-extra">
-        <div class="af-panel">
-          <Sub class="af-sub">The same cut on {nf.format(nSample)} test images</Sub>
-          <div
-            class="af-wall"
-            data-af="wall"
-            role="img"
-            aria-label={`${nf.format(nSample)} test images in a grid of ${demo.sample.cols} columns, ordered by the model’s confidence, lowest first. The images before the cut are declined; a slash marks a wrong prediction.`}
-          >
-            <img src={sprite} alt="" width="1280" height="800" decoding="async" />
-            <Fragment set:html={wallSvg(demo.sample, k)} />
-          </div>
-          <p class="af-pcap">
-            Lowest confidence first, left to right and top to bottom. The tinted images before the cut are declined. A
-            slash marks a wrong prediction, in the answered or the declined colour.
+  <div class="af-main">
+    <div
+      class="af-hist"
+      data-af="hist"
+      role="img"
+      aria-label={`Histogram of the ${nf.format(nTest)} test images by the model’s confidence in its prediction, on a log-odds scale. Wrong predictions, hatched, gather at low confidence. Bars left of the line are declined, bars right of it answered; the counts are in the readouts below.`}
+    >
+      <Fragment set:html={histogram(paper ? 860 : 960, 'w')} />
+      <Fragment set:html={histogram(358, 'n')} />
+    </div>
+    <div class="af-track" data-af="track" aria-hidden="true" style={`--f: ${f}`}>
+      <span class="af-fill dec"></span><span class="af-fill ans"></span>
+      <span class="af-thumbpos"><span class="af-thumb"></span></span>
+    </div>
+    {!paper && (
+      <>
+        <div class="af-ends">
+          <span>Declined</span>
+          <button class="af-reset" type="button" data-af="reset" hidden>Reset<span class="vh"> threshold</span></button>
+          <span>Answered</span>
+        </div>
+        <div class="af-stats">
+          <p><strong data-out="sel">{tx.sel}</strong> of answers correct</p>
+          <p><strong data-out="answered">{tx.answered}</strong> of {nf.format(nTest)} answered</p>
+        </div>
+      </>
+    )}
+    <p class="vh" data-af="live" aria-live="polite"></p>
+
+    <More class="af-more" data-af="more">
+      {!paper && (
+        <>
+          <summary>How it works · CIFAR-100 and DINOv2</summary>
+          <p class="af-setup">
+            The bars group images by the model’s confidence, from low to high. The model skips
+            images to the left of the line. The stripes show where its first guess was wrong.
           </p>
-          <p class="af-pnote" data-af="wall-text" set:html={wallNote(demo.sample, k)} />
-        </div>
-        <div class="af-panel">
-          <Sub class="af-sub">The coin-flip test on the declined images</Sub>
-          <div class="af-coin" data-af="coin" aria-hidden="true">
-            <Fragment set:html={coinSvg(420, s.declined, s.declinedRight)} />
-          </div>
-          <p class="af-pnote" data-af="coin-text" set:html={coinText(s.declined, s.declinedRight, coinCdf, delta, coinPass)} />
-        </div>
+        </>
+      )}
+      <div class="af-noteline">
+        <p class="af-note" data-af="note">{tx.note}</p>
+        {paper && <button class="btn af-reset" type="button" data-af="reset" hidden>Back to the learned line</button>}
       </div>
-    )
-  }
+      <dl class="readout af-readout">
+        <div>
+          <dt>Answered</dt>
+          <dd><span class="big ans" data-out="cov">{tx.cov}</span><span class="den" data-out="covDen">{tx.covDen}</span></dd>
+        </div>
+        <div>
+          <dt>Accuracy on answered</dt>
+          <dd><span class="big" data-out="sel">{tx.sel}</span><span class="den" data-out="selDen">{tx.selDen}</span></dd>
+        </div>
+        <div>
+          <dt>Accuracy on declined</dt>
+          <dd><span class="big dec" data-out="rej">{tx.rej}</span><span class="den" data-out="rejDen">{tx.rejDen}</span></dd>
+        </div>
+        {paper && (
+          <div>
+            <dt>If it answered everything</dt>
+            <dd><span class="big" data-out="all">{tx.all}</span><span class="den" data-out="allDen">{tx.allDen}</span></dd>
+          </div>
+        )}
+      </dl>
+      <div class="af-controls">
+        <fieldset class="seg af-seg">
+          <legend>Significance δ</legend>
+          <div class="opts">
+            {DELTAS.map((d) => (
+              <>
+                <input type="radio" name="af-delta" id={deltaId(d)} value={d} checked={d === delta} disabled />
+                <label for={deltaId(d)}>{fmtDelta(d)}</label>
+              </>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <p class="af-dhint">
+        At δ = .05 the rule keeps declining while the declined images are not significantly better than a coin flip; at
+        δ = .95, only while they are significantly worse than one. Higher δ declines fewer images.
+      </p>
 
-  <p class="af-setup">
-    <b>Setup.</b> Model: frozen DINOv2 ViT-S/14 with a linear probe, temperature-scaled (T = {demo.temperature}). The
-    threshold is learned on {nf.format(nVal)} held-out training images and scored on {nf.format(nTest)} test images: the
-    rule keeps declining the least confident predictions only while the declined set is no better than a coin flip at
-    significance δ. One global threshold for all 100 classes; the paper learns one per class.{!paper && <> The accuracy–coverage curve and the images nearest the line are on the <a href={`${import.meta.env.BASE_URL}publications/learning-when-to-say-i-dont-know/#fig-threshold`}>ISVC 2022 paper page</a>.</>} The confidence axis is on a
-    log-odds scale in bins 0.25 wide; the last bin also holds the few images above it.{paper ? ' The wall and the image strip use the same 1,000 test images.' : ''}
-  </p>
-  </More>
+      {paper && (
+        <div class="af-lower">
+          <div class="af-panel">
+            <Sub class="af-sub">Accuracy against coverage</Sub>
+            <div class="af-curve" data-af="curve" role="img" aria-label={curveLabel(s, s, demo.test.right.length / nTest)}>
+              <Fragment set:html={curveSvg(360, curve, s, s, delta)} />
+            </div>
+            <p class="af-pcap">Each threshold is one point on the curve. Ring: the learned line. Dot: the line now.</p>
+          </div>
+          <div class="af-panel">
+            <Sub class="af-sub">Nearest the line</Sub>
+            <div class="af-strip" data-af="strip">
+              <Fragment set:html={stripHtml(sprite, demo.sample, demo.classes, k, !paper)} />
+            </div>
+            <p class="af-pcap">From {nf.format(nSample)} of the test images, 32 × 32 pixels each. Each label is the model’s answer.</p>
+          </div>
+        </div>
+      )}
 
-  <figcaption>
-    The rule from <i>Learning When to Say “I Don’t Know”</i> (ISVC 2022), re-run in 2026 on
-    {' '}{nf.format(nTest)} real test images from CIFAR-100, a 100-class image benchmark. These are the demo’s numbers, not
-    the paper’s.
-  </figcaption>
+      {
+        paper && (
+          <div class="af-extra">
+            <div class="af-panel">
+              <Sub class="af-sub">The same cut on {nf.format(nSample)} test images</Sub>
+              <div
+                class="af-wall"
+                data-af="wall"
+                role="img"
+                aria-label={`${nf.format(nSample)} test images in a grid of ${demo.sample.cols} columns, ordered by the model’s confidence, lowest first. The images before the cut are declined; a slash marks a wrong prediction.`}
+              >
+                <img src={sprite} alt="" width="1280" height="800" decoding="async" />
+                <Fragment set:html={wallSvg(demo.sample, k)} />
+              </div>
+              <p class="af-pcap">
+                Lowest confidence first, left to right and top to bottom. The tinted images before the cut are declined. A
+                slash marks a wrong prediction, in the answered or the declined colour.
+              </p>
+              <p class="af-pnote" data-af="wall-text" set:html={wallNote(demo.sample, k)} />
+            </div>
+            <div class="af-panel">
+              <Sub class="af-sub">The coin-flip test on the declined images</Sub>
+              <div class="af-coin" data-af="coin" aria-hidden="true">
+                <Fragment set:html={coinSvg(420, s.declined, s.declinedRight)} />
+              </div>
+              <p class="af-pnote" data-af="coin-text" set:html={coinText(s.declined, s.declinedRight, coinCdf, delta, coinPass)} />
+            </div>
+          </div>
+        )
+      }
+
+      <p class="af-setup">
+        I used a temperature-scaled linear probe (T = {demo.temperature}) on a frozen DINOv2 ViT-S/14.
+        This demo learns one threshold across all classes on {nf.format(nVal)} held-out training images
+        and scores it on {nf.format(nTest)} test images. The paper learns a separate threshold for each class.
+        Each bar spans 0.25 on the log-odds scale. The last bar includes higher scores too.
+        {paper ? <> The wall and strip show the same {nf.format(nSample)} images.</> : <> <a href={`${rejectOption.isvcPage}#fig-threshold`}>Explore the full figure and sample images</a>.</>}
+      </p>
+    </More>
+  </div>
+  {paper ? (
+    <figcaption>
+      The rule from <i>Learning When to Say “I Don’t Know”</i> (ISVC 2022), re-run in 2026 on
+      {' '}{nf.format(nTest)} real test images from CIFAR-100, a 100-class image benchmark. These are the demo’s numbers, not
+      the paper’s.
+    </figcaption>
+  ) : (
+    <div class="af-examples">
+      <div class="af-strip" data-af="strip">
+        <Fragment set:html={stripHtml(sprite, demo.sample, demo.classes, k, true, 2)} />
+      </div>
+      <p class="af-pcap">Predictions nearest the line in a sample of {nf.format(nSample)} images.</p>
+      <div class="af-links">
+        <a class="with-arrow" href={rejectOption.isvcPage}>ISVC paper <Arrow aria-hidden="true" /></a>
+        <a class="with-arrow" href={rejectOption.rerunCode}>Demo code <Arrow aria-hidden="true" /></a>
+      </div>
+    </div>
+  )}
 </figure>
 
 <style>
-  .af {
-    container: af / inline-size;
+  .af,
+  .af-main {
     display: grid;
     gap: 14px;
     min-width: 0;
+  }
+
+  .af-main {
+    container: af / inline-size;
+    align-content: start;
+  }
+
+  .af--paper {
+    container: af / inline-size;
   }
 
   .af-defs {
@@ -285,45 +339,199 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     margin-top: 14px;
   }
 
-  details.af-more {
-    border-top: 1px solid var(--grid);
-    padding-top: 4px;
+  /* Homepage — a single question beside the live plot. */
+  .af--home {
+    padding-block: calc(var(--section-space) * 0.85) calc(var(--section-space) * 0.8);
+    gap: 10px;
+    scroll-margin-top: 8px;
   }
 
-  details.af-more > summary {
-    display: flex;
-    align-items: center;
+  .af-intro {
+    display: grid;
+    gap: 10px;
+  }
+
+  .af-examples {
+    min-width: 0;
+    align-self: start;
+    display: grid;
     gap: 8px;
-    min-height: 44px;
-    cursor: pointer;
-    font-size: 14.5px;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    list-style: none;
   }
 
-  details.af-more > summary::-webkit-details-marker {
+  .af-examples .af-strip {
+    width: min(100%, 286px);
+    min-height: 134px;
+  }
+
+  .af-links {
+    display: flex;
+    gap: 0 1.25em;
+    flex-wrap: wrap;
+    font-size: 1rem;
+  }
+
+  .af-intro :is(h2, h3) {
+    font-size: clamp(1.875rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1.11;
+    letter-spacing: -0.01em;
+  }
+
+  .af-prompt {
+    color: var(--ink-2);
+    font-size: clamp(1rem, 1.25vw, 1.1875rem);
+    line-height: 1.38;
+    text-wrap: pretty;
+  }
+
+  .af-prompt span {
     display: none;
   }
 
-  details.af-more > summary::before {
-    content: '';
-    flex: none;
-    border-left: 6px solid currentColor;
-    border-top: 5px solid transparent;
-    border-bottom: 5px solid transparent;
-    transition: transform 120ms;
+  .af:global(.is-live) .af-prompt span {
+    display: inline;
   }
 
-  details.af-more[open] > summary::before {
-    transform: rotate(90deg);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    details.af-more > summary::before {
-      transition: none;
+  @media (max-width: 559px) {
+    .af--home {
+      padding-block: 16px 22px;
     }
+
+    .af-intro {
+      gap: 6px;
+    }
+
+    .af-intro :is(h2, h3) {
+      font-size: 1.625rem;
+    }
+
+    .af-prompt,
+    .af--home .af-stats {
+      font-size: 0.9375rem;
+    }
+  }
+
+  .af--home .af-main {
+    --rail-gap: clamp(10px, 2vw, 30px);
+    gap: 0;
+  }
+
+  .af--home .af-hist {
+    margin-top: 0;
+  }
+
+  .af--home .af-hist :global(.af-gl),
+  .af--home .af-hist :global(.af-base) {
+    stroke: var(--rule);
+    stroke-opacity: 0.55;
+  }
+
+  .af--home .af-track {
+    margin-top: var(--rail-gap);
+  }
+
+  .af--home .af-fill {
+    height: 4px;
+    top: 20px;
+  }
+
+  .af--home .af-thumb::after {
+    position: absolute;
+    bottom: 100%;
+    height: calc(var(--rail-gap) + 11px);
+  }
+
+  .af-ends,
+  .af-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .af-ends {
+    align-items: center;
+    min-height: 44px;
+    margin-top: -10px;
+    font-size: clamp(0.9375rem, 1.35vw, 1.3125rem);
+  }
+
+  .af-ends button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    padding: 0 4px;
+    min-height: 44px;
+  }
+
+  .af-stats {
+    margin-block: min(1vw, 16px) 4px;
+    font-size: clamp(1rem, 1.78vw, 1.6875rem);
+    letter-spacing: -0.02em;
+  }
+
+  .af-stats strong {
+    font: 700 clamp(2rem, 2.75vw, 2.625rem)/1.1 var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  @container af (max-width: 780px) {
+    .af-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .af-stats strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+  }
+
+  @media (min-width: 900px) {
+    .af:global(.is-live) .af-prompt span {
+      display: block;
+    }
+    .af--home {
+      grid-template-columns: minmax(0, 29%) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      gap: min(1.1vw, 17px) 1.7%;
+    }
+    .af--home .af-main {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+    .af-intro {
+      gap: min(1.1vw, 17px);
+    }
+    .af-intro :is(h2, h3) {
+      font-size: min(2.7vw, 2.5625rem);
+    }
+  }
+
+  details.af-more {
+    font-size: 1rem;
+    letter-spacing: normal;
+  }
+
+  details.af-more > summary {
+    cursor: pointer;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+    padding-block: 9px;
+    font-size: clamp(0.9375rem, 1.32vw, 1.25rem);
+    letter-spacing: -0.015em;
+  }
+
+  details.af-more > summary:hover,
+  details.af-more[open] > summary {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 
   .af-setup {
@@ -552,15 +760,21 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     font-weight: 500;
   }
 
-  /* Three readouts on the homepage: one row at every width. */
+  /* Keep the detailed counts legible when the disclosure is narrow. */
   .af--home .af-readout {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  /* On a phone two labels wrap; keep the three numbers on one baseline. */
-  @container af (max-width: 520px) {
-    .af--home .af-readout dt {
-      min-height: 2.6em;
+  @container af (max-width: 470px) {
+    .af--home .af-readout {
+      grid-template-columns: 1fr;
+    }
+
+    .af--home .af-readout > div {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      align-items: baseline;
+      column-gap: 8px;
     }
   }
 
@@ -700,6 +914,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     margin: 0;
     padding: 0;
     min-width: 0;
+    max-width: 100%;
   }
 
   .af :global(.af-cutbar) {
@@ -714,6 +929,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
     flex: 0 1 64px;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     font-size: 12px;
     line-height: 1.3;

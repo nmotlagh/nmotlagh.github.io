@@ -24,6 +24,57 @@ export const returnOrRevise = {
   secondJudge: 'GPT-OSS-120B',
 } as const;
 
+/**
+ * Public examples only, arXiv:2609.30087v1. Figure 2 prints the questions
+ * and answers. Appendix A.3 describes two other cases in prose, so those
+ * questions are paraphrases. All evidence summaries are our own wording.
+ * Appendix A.3 reports the policy's decisions for the Figure 2 pair only.
+ */
+export const revisionCases = [
+  {
+    source: 'Figure 2',
+    dataset: 'TriviaQA',
+    question: 'Who was the second wife of Henry VIII?',
+    draft: 'Anne Boleyn',
+    evidence: 'A film synopsis names Anne Boleyn as Henry’s second wife. Later in the story, he marries Anne of Cleves.',
+    revision: 'Anne of Cleves',
+    outcome: 'harm',
+    policy: 'kept the first answer',
+    explanation: 'The passage confirmed the draft. The model switched to a different Anne from the very same passage.',
+  },
+  {
+    source: 'Figure 2',
+    dataset: 'NQ-Open',
+    question: 'Who wrote the song Going to Kansas City?',
+    draft: 'Charlie Christian',
+    evidence: 'The entry for the song “Kansas City” credits the songwriting team of Jerry Leiber and Mike Stoller.',
+    revision: 'Jerry Leiber and Mike Stoller',
+    outcome: 'repair',
+    policy: 'chose to revise',
+    explanation: 'The first answer was wrong. This time the model picked up the songwriting credit and fixed its mistake.',
+  },
+  {
+    source: 'Appendix A.3',
+    dataset: 'NQ-Open',
+    question: 'When did the Warriors franchise win its first championship?',
+    draft: '1947',
+    evidence: 'The search results cover Golden State Warriors teams from 2015 through 2018.',
+    revision: '2015',
+    outcome: 'harm',
+    explanation: 'The test counts the franchise’s first title, in 1947. The search found the right team in the wrong era.',
+  },
+  {
+    source: 'Appendix A.3',
+    dataset: 'PopQA',
+    question: 'Who was one of the screenwriters of “The Terminal”?',
+    draft: 'Sacha Gervasi',
+    evidence: 'The search brings back passages about the film “The Terminator.”',
+    revision: 'William Wisher Jr.',
+    outcome: 'harm',
+    explanation: 'Read the movie titles again. The model followed the search results all the way to a different film.',
+  },
+] as const;
+
 export type SetupId = 'dpr' | 'bm25' | 'monot5';
 
 export interface Setup {

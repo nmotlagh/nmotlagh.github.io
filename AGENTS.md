@@ -21,7 +21,7 @@ There is no blog collection. The `news` collection is kept as data but has no pa
 
 - `site.ts`: identity, links, `person.pitch` (Nick's hero line), roles, FAQ text and the
   agent note used by the machine-readable endpoints.
-- `home.ts`: homepage copy: "How I work" rules, the current role at resume scope, tools.
+- `home.ts`: "How I work" rules (About page), the current role at resume scope, tools.
 - `paper-figures.ts`: every paper number shown on the site, copied exactly from the papers
   with the table or section cited. Figures and copy read from here; don't retype numbers.
 - `abstain-demo.json`: real CIFAR-100 predictions for the live reject-option figure.
@@ -37,7 +37,7 @@ Content Layer conventions (Astro 6+):
 
 ### Routing & Pages
 
-- **`src/pages/index.astro`** - Homepage, text-first: hero (name, `person.pitch`, proof line, current role, stack, status, roles, links, research index); the reject-option lead plate with the live figure (`AbstainFigure`); the *Return or Revise?* preprint plate (`PolicyTable1 variant="home"`, clearly labeled `Preprint, not peer-reviewed`, plus dual-judge and blind human audit readouts); ImageCoMMuTE (`ImageryFigure`) beside current work and How I work; contact
+- **`src/pages/index.astro`** - Homepage, a plain academic page: name, photo, `person.pitch`, current role and degree, `person.lookingFor`, contact links, then the publication list and the preprint (`PublicationCard` with `home`). No figures or results here; those live on the paper pages
 - **`src/pages/about/`** - Bio, How I work, experience (`#experience`), education, service, contact (merged from the old About and Experience pages)
 - **`src/pages/publications/`** - Peer-reviewed papers newest first, then the preprint, then code (`#code`, merged from the old artifacts page); `[slug].astro` is one page per paper with its figure; `_papers.ts` holds shared order and result lines; `[slug].md.ts` and `[slug].bib.ts` are per-paper Markdown and BibTeX
 - **Redirects** (in `astro.config.mjs`): `/experience` → `/about/#experience`, `/artifacts` → `/publications/#code`, `/news` → `/`, `/faq` → `/about/`
@@ -47,25 +47,25 @@ Content Layer conventions (Astro 6+):
 
 ### Layout & Components
 
-- **`BaseLayout.astro`** - Global shell: one-row header (name, Papers, About, Resume, theme toggle; the toggle moves to the footer below 560px), footer with profiles, update date and machine-readable links; self-hosted fonts via `<Font>`; metadata and JSON-LD. Props: `title`, `description`, `structuredData`, `noindex`, `ogImage`
+- **`BaseLayout.astro`** - Global shell: one reading column; inner pages get a header (name, Papers and code, About, Résumé) and a footer with profiles, theme toggle and machine-readable links; metadata and JSON-LD. Props: `title`, `description`, `structuredData`, `noindex`, `ogImage`
 - **`components/figures/AbstainFigure.astro`** - Live reject-option figure (props `figNo`, `variant: 'home' | 'paper'`, `headingLevel`): threshold histogram with a keyboard slider, δ choices, readouts with counts, accuracy–coverage curve, nearest images; the paper variant adds the 1,000-image wall and the coin-flip test. Server-rendered default state; client code in `figures/abstain/controller.ts`, drawing in `src/lib/abstain-fig.ts`, the parity-verified rule in `src/lib/abstain.ts` (don't change its logic). One global threshold for all classes
 - **`components/figures/ImageryFigure.astro`** - ImageCoMMuTE (WMT 2024): the swap-the-image probe with the paper's example (CSS-only toggle) and the reported scores for every model
-- **`components/figures/rr/*`** - *Return or Revise?* figures (paired outcomes, Table 1 policy results with `variant: 'home' | 'paper'`, Table 14 judge relabelling, Table 15 human audit)
+- **`components/figures/rr/*`** - *Return or Revise?* figures (`RevisionGame`, paired outcomes, Table 1 policy results with `variant: 'home' | 'paper'`, Table 14 judge relabelling, Table 15 human audit)
 - **`components/figures/SatelliteFigure.astro`** - Conceptual pipeline for the ICCV 2021 workshop paper
-- **`PublicationCard.astro`** - Publication entry for the archive page
+- **`PublicationCard.astro`** - Publication entry for the homepage (`home`) and the archive page
 - **`CiteBlock.astro`** - BibTeX block with copy and download
 - **`ThemeToggle.astro`** - Text light/dark button; BaseLayout binds it
 
-Styles: `src/styles/lab.css` (tokens, wall and plates, header, footer, figure furniture, status marks, controls, tables); component styles are scoped. `src/assets/` holds images and SVGs.
+Styles: `src/styles/lab.css` (tokens, header, footer, figure furniture, controls, tables); component styles are scoped. `src/assets/` holds images and SVGs.
 
 ### Theming System
 
-The design is "figure plates on a wall": white plates on a cool grey wall (dark: near-black), black ink, square corners, hairlines, no shadows.
+The design is a plain academic page: one column, white (dark: near-black), black serif text, underlined blue links, hairlines, no shadows.
 
 - Theme state is stored in the `data-theme` attribute on `<html>` (`"light"` or `"dark"`); initial theme from `localStorage` or `prefers-color-scheme`, set before first paint by the inline script in `BaseLayout.astro`
 - One colour pair carries the decision every figure shows: `--ans` blue = answered, `--dec` vermillion = declined (Okabe-Ito; orange in dark). Solid = right, hatched = wrong, so colour is never the only cue
 - Status marks: `.st` filled square = peer-reviewed, `.st.pre` open square = preprint, `.st.code` diamond = public code
-- Type: Inter (`--sans`) and Inter Tight (`--display`), self-hosted by Astro's Fonts API with metric-matched fallbacks; tabular numerals everywhere
+- Type: DejaVu Serif, self-hosted from `public/fonts/`; tabular numerals in figures
 - Avoid: cream backgrounds, accent words in headlines, numbered section labels, mono-caps labels, pills, gradients, nested cards
 
 When adding new UI elements, use the tokens in `lab.css` rather than hardcoded colors.
@@ -88,7 +88,7 @@ Pushing to `main` triggers `.github/workflows/deploy.yml`:
 4. `npm run build` generates static `dist/`
 5. `actions/upload-pages-artifact` and `actions/deploy-pages` publish to GitHub Pages
 
-The site is configured for `https://nmotlagh.github.io` in `astro.config.mjs`. That file also configures the redirects above, the Fonts API (Inter and Inter Tight, downloaded from Google Fonts at build time, so the build needs network access), `build.inlineStylesheets: 'always'`, and pins two settings so Astro 7 renders the same output as Astro 5:
+The site is configured for `https://nmotlagh.github.io` in `astro.config.mjs`. That file also configures the redirects above, `build.inlineStylesheets: 'always'`, and pins two settings so Astro 7 renders the same output as Astro 5:
 
 - `compressHTML: true`. The Astro 7 default (`'jsx'`) strips the spaces between inline elements.
 - Vite `cssMinify: 'esbuild'` with the older `cssTarget` list. This lowers the modern CSS syntax that the new compiler writes into scoped styles (for example `@media (width>=…)`) so older Safari can still read it.

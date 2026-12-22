@@ -1,5 +1,6 @@
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { SITE_URL } from '../data/site';
+import { currentRole } from '../data/home';
 import { formatDate, parseDateValue } from './dates';
 
 /**
@@ -97,9 +98,12 @@ export const mdxText = (body: string | undefined) =>
 export async function careerData() {
   const experience = await getEntry('pages', 'experience');
   const about = await getEntry('pages', 'about');
+  const roles = experience?.data.items ?? about?.data.items ?? [];
+  const current = roles.find((item) => item.role === `${currentRole.title} — ${currentRole.org}`);
   return {
     education: experience?.data.education ?? about?.data.education ?? [],
-    roles: experience?.data.items ?? about?.data.items ?? [],
+    roles,
+    currentHighlights: (current?.bullets ?? []).map(plain),
     service: experience?.data.service ?? about?.data.service ?? [],
   };
 }

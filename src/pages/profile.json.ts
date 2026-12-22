@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { SITE_URL, absoluteUrl, faq, knowsAbout, links, person } from '../data/site';
-import { currentRole, evaluationSentence, rules, stack } from '../data/home';
+import { currentRole, rules, stack } from '../data/home';
 import {
   arxivId,
   careerData,
@@ -20,7 +20,7 @@ import {
 export const GET: APIRoute = async () => {
   const publications = await orderedPublications();
   const code = await publicCode();
-  const { education, roles, service } = await careerData();
+  const { education, roles, service, currentHighlights } = await careerData();
 
   const profile = {
     $schema: 'https://schema.org/Person',
@@ -41,7 +41,7 @@ export const GET: APIRoute = async () => {
       context: 'Supporting the Air Force Research Laboratory',
       location: 'Dayton, Ohio',
       since: '2025-05',
-      scope: [...currentRole.bullets, evaluationSentence('')],
+      scope: currentHighlights,
     },
     availability: {
       status: person.availability,
