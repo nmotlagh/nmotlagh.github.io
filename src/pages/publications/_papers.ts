@@ -93,6 +93,20 @@ export interface PaperLink {
   download?: boolean;
 }
 
+/** A single destination for each interactive resource across the site. */
+export const paperDemo = (entry: Pub) => {
+  const page = paperHref(entry.id);
+  if (page === rejectOption.mvaPage) {
+    return { label: 'Threshold demo', href: `${rejectOption.isvcPage}#fig-threshold` };
+  }
+  if (page === returnOrRevise.page) {
+    return { label: 'Play “Would you revise?”', href: `${page}#would-you-revise` };
+  }
+  if (entry.id === 'framework-for-semi-automatic-collection' && entry.data.code) {
+    return { label: 'Construction site notebook', href: `${entry.data.code}/blob/main/demo.ipynb`, notebook: true };
+  }
+};
+
 /** Paper, PDF, arXiv, Code, BibTeX, in that order, each once. */
 export const paperLinks = (entry: Pub): PaperLink[] => {
   const { data } = entry;

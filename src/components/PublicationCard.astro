@@ -1,140 +1,172 @@
 ---
-// One entry in the publication list: status marks, title, authors (Nick's
-// name in bold), venue and year, one result line, and a row of links.
-// Entries are separated by hairlines inside one plate; no card border.
 import type { CollectionEntry } from 'astro:content';
+import { rejectOption } from '../data/paper-figures';
 import {
-  firstAuthor,
   isLeadAuthor,
-  markClass,
+  isPreprint,
   myPart,
+  paperDemo,
   paperHref,
   paperLinks,
   resultLine,
-  statusMarks,
-  venueLine,
+  type PaperLink,
 } from '../pages/publications/_papers';
 
 interface Props {
   entry: CollectionEntry<'publications'>;
   headingLevel?: 2 | 3;
+  home?: boolean;
 }
 
-const { entry, headingLevel = 3 }: Props = Astro.props;
+const { entry, headingLevel = 3, home = false } = Astro.props;
 const { data, id } = entry;
 const H = `h${headingLevel}` as 'h2' | 'h3';
 const titleId = `pub-${id}`;
-const isExternal = (href: string) => /^https?:\/\//.test(href);
+const page = paperHref(id);
+const preprint = isPreprint(entry);
+const contribution = myPart(entry);
+
+// The home page has a short reading list. The archive includes all formats and citations.
+function homeLinks(): PaperLink[] {
+  if (preprint && data.arxiv) return [{ label: 'arXiv', href: data.arxiv }];
+  const href = data.pdf ?? data.arxiv ?? (data.doi ? `https://doi.org/${data.doi}` : data.external);
+  const reading = href ? [{ label: 'paper', href }] : [];
+  if (data.code && page !== rejectOption.mvaPage) reading.push({ label: 'code', href: data.code });
+  return reading;
+}
+
+const resources: (PaperLink & { context?: string })[] = home ? homeLinks() : paperLinks(entry);
+const demo = paperDemo(entry);
+if (demo) {
+  resources.push(demo.notebook
+    ? { label: 'notebook', context: 'construction site ', href: demo.href }
+    : { label: 'demo', href: demo.href });
+}
 ---
 
-<article class="pub" aria-labelledby={titleId}>
-  <p class="pub__when"><span class="pub__year">{data.year}</span></p>
-  <div class="pub__body">
-    <ul class="status">
-      {statusMarks(entry).map((m) => <li class={markClass(m)}>{m.label}</li>)}
-    </ul>
-    <H class="pub__title" id={titleId}><a href={paperHref(id)}>{data.title}</a></H>
-    <p class="pub__authors">{data.authors.map((author, i) => (<>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 ? ', ' : ''}</>))}{firstAuthor(entry) && <span class="pub__first"> · first author</span>}</p>
-    <p class="pub__venue">{venueLine(entry)}</p>
-    <p class="pub__result">{resultLine(entry)}</p>
-    {myPart(entry) && <p class="pub__mine"><b>My part:</b> {myPart(entry)}</p>}
-    <ul class="plinks" aria-label={`Links for ${data.title}`}>
-      {paperLinks(entry).map((link) => (
-        <li>
-          <a href={link.href} download={link.download ? '' : undefined} rel={isExternal(link.href) ? 'noopener' : undefined}>{link.label}</a>
-        </li>
-      ))}
-    </ul>
+<article class="pub" id={home ? id : undefined} aria-labelledby={titleId}>
+  <H class="pub-title" id={titleId}><a href={page}>{data.title}</a></H>
+  <p class="authors">{data.authors.map((author, i) => (<>{i > 0 && ' '}<span>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 && ','}</span></>))}</p>
+  <div class="metadata">
+    <span>
+      {preprint ? `${data.year} · Preprint, not peer-reviewed` : <><cite>{data.venue}</cite>{!data.venue.includes(String(data.year)) && `, ${data.year}`}</>}
+    </span>
+    {resources.length > 0 && (
+      <span class="resources">
+        {resources.map(({ label, href, download, context }) => (
+          <span>[<a href={href} download={download ? '' : undefined} aria-label={`${context ?? ''}${label} for ${data.title}`}>{context && <span class="context">{context}</span>}{label}</a>]</span>
+        ))}
+      </span>
+    )}
+    {data.award && <strong>{data.award}</strong>}
   </div>
+  {!home && (
+    <details class="small">
+      <summary aria-label={`Results and contribution for ${data.title}`}>Results and contribution</summary>
+      <p>{resultLine(entry)}</p>
+      {contribution && <p>{contribution}</p>}
+    </details>
+  )}
 </article>
 
 <style>
-  .pub__first {
-    color: var(--ink-2);
-  }
-
-  .pub__mine {
-    font-size: 14.5px;
-  }
-
   .pub {
-    display: grid;
-    gap: 6px 32px;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 18px 0 8px;
-    border-top: 1px solid var(--grid);
+    line-height: 1.42;
   }
 
-  .pub__when {
+  .pub + .pub {
+    margin-top: 0.92em;
+  }
+
+  .pub > :global(.pub-title) {
+    margin: 0;
+    font-size: 1.02em;
+    font-weight: 400;
+    line-height: 1.42;
+    letter-spacing: inherit;
+    text-wrap: balance;
+  }
+
+  .authors {
+    margin: 0;
+    line-height: inherit;
+  }
+
+  .authors span, .resources > span {
+    display: inline-block;
+  }
+
+  .metadata, .resources {
     display: flex;
+    align-items: baseline;
+    gap: 0 0.7em;
     flex-wrap: wrap;
-    gap: 0 10px;
-    font-size: 14px;
-    color: var(--ink-2);
   }
 
-  .pub__year {
-    font-family: var(--display);
-    font-weight: 600;
-    color: var(--ink);
+  details {
+    margin-top: 0.2em;
   }
 
-  .pub__body {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-    max-width: 78ch;
+  summary {
+    width: fit-content;
+    min-height: 24px;
+    cursor: pointer;
   }
 
-  .pub__title {
-    font-size: 19px;
-    line-height: 1.25;
-  }
-
-  .pub__title a {
-    text-decoration: none;
-  }
-
-  .pub__title a:hover {
+  summary:hover {
     text-decoration: underline;
   }
 
-  .pub__authors {
-    font-size: 14.5px;
-    color: var(--ink-2);
+  details p {
+    margin: 0.4em 0 0;
+    max-width: 70ch;
   }
 
-  .pub__venue {
-    font-size: 14.5px;
-    font-weight: 600;
-  }
-
-  .pub__authors strong {
-    color: var(--ink);
-  }
-
-  .pub__result {
-    font-size: 15.5px;
-  }
-
-  @media (min-width: 720px) {
-    .pub {
-      grid-template-columns: 5rem minmax(0, 1fr);
-      padding-top: 22px;
+  @media (max-width: 48rem) {
+    .pub + .pub {
+      margin-top: 1.18em;
     }
-
-    .pub__when {
-      display: grid;
-      align-content: start;
-      gap: 2px;
+    .pub > :global(.pub-title) {
+      margin-bottom: 0.3em;
+      line-height: 1.32;
     }
-
-    .pub__year {
-      font-size: 20px;
+    .pub > :global(.pub-title) a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
     }
+    .authors, .metadata {
+      font-size: 0.94em;
+    }
+    .metadata {
+      margin-top: 0.2em;
+      gap: 0 0.6em;
+    }
+    .metadata > span {
+      text-wrap: balance;
+    }
+    .resources {
+      gap: 0 1em;
+    }
+    .resources a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+    }
+    .context {
+      white-space: pre;
+    }
+    summary {
+      padding-block: 0.55em;
+      min-height: 44px;
+    }
+  }
 
-    .pub__title {
-      font-size: 21px;
+  @media (max-width: 26rem) {
+    .context {
+      display: none;
     }
   }
 </style>

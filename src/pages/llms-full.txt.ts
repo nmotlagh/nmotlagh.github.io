@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getEntry } from 'astro:content';
 import { SITE_URL, absoluteUrl, agentNote, faq, links, listAnd, person } from '../data/site';
-import { currentRole, evaluationSentence, rules, stack } from '../data/home';
+import { currentRole, rules, stack } from '../data/home';
 import { findings, humanAudit, judgeAgreement, rejectOption, returnOrRevise, setups, table1 } from '../data/paper-figures';
 import {
   careerData,
@@ -78,7 +78,7 @@ export const GET: APIRoute = async () => {
   const peerReviewed = publications.filter(isPeerReviewed);
   const notReviewed = publications.filter((entry) => !isPeerReviewed(entry));
   const code = await publicCode();
-  const { education, roles, service } = await careerData();
+  const { education, roles, service, currentHighlights } = await careerData();
   const dated = await milestones();
 
   const sections: string[] = [];
@@ -102,10 +102,11 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}`);
 
   sections.push(`## Research
 
-- When should a model abstain? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The homepage has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
+- When should a model abstain? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The ISVC 2022 paper page has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
 - When should a RAG system keep its draft or revise it? Return or Revise? (arXiv:2609.30087, preprint, not peer-reviewed) evaluates paired repair vs. harm across ${count(returnOrRevise.questions)} held-out questions, trains LoRA return-or-revise policies (+${findings.gain} accuracy points over always revising; ${findings.gapClosed} of oracle gap closed), compares against draft-free RAG, and audits the LLM judge against a second judge and a blind human annotator.
-- Does a multimodal model rely on its visual evidence? ImageCoMMuTE (WMT 2024) holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's perplexity scores.
-- End-to-end QA pipelines: at ${currentRole.org} he develops synthetic question-answer datasets from domain-specific documents, trains QA models, and owns the full pipeline from data generation through training and evaluation on Slurm HPC clusters. ${evaluationSentence('He')}`);
+- Does a multimodal model rely on its visual evidence? ImageCoMMuTE (WMT 2024) holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's perplexity scores.`);
+
+
 
   sections.push(`## How he works
 
@@ -113,10 +114,9 @@ ${rules.map((rule) => `- ${rule.rule} ${rule.detail} Evidence: ${rule.evidence.l
 
   sections.push(`## Current role
 
-${currentRole.title}, ${currentRole.org}. ${currentRole.context.replace(/ · /g, '; ')}.
+${currentRole.title}, ${currentRole.org}. ${currentRole.context}.
 
-${currentRole.bullets.map((item) => `- ${item}`).join('\n')}
-- ${evaluationSentence('')}
+${currentHighlights.map((item) => `- ${item}`).join('\n')}
 
 Tools: ${stack.join(', ')}.`);
 

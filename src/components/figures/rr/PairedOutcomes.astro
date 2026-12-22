@@ -2,7 +2,7 @@
 // Return or Revise? (preprint, not peer-reviewed), the four paired outcomes.
 // A definition, drawn after the paper's Fig. 1, plus the two held-out cases
 // the paper shows in its Fig. 2.
-import { outcomes } from '../../../data/paper-figures';
+import { outcomes, revisionCases } from '../../../data/paper-figures';
 
 interface Props {
   /** Only used to make element ids unique on the page. */
@@ -74,22 +74,16 @@ const cells = [
   <div class="cases">
     <p class="cases-h">Two held-out cases from the paper (Fig. 2), with the same retriever and refiner (the model that revises)</p>
     <dl>
-      <div>
-        <dt>Repaired <span class="muted">· NQ-Open, DPR</span></dt>
-        <dd>
-          <q>Who wrote the song Going to Kansas City?</q>
-          <span class="swap">Charlie Christian → Jerry Leiber and Mike Stoller</span>
-          <span class="muted">The top passage states the correct answer, and the refiner adopts it.</span>
-        </dd>
-      </div>
-      <div>
-        <dt>Harmed <span class="muted">· TriviaQA, DPR</span></dt>
-        <dd>
-          <q>Who was the second wife of Henry VIII?</q>
-          <span class="swap">Anne Boleyn → Anne of Cleves</span>
-          <span class="muted">The passage confirms the draft, but the refiner switches to another name from the same passage.</span>
-        </dd>
-      </div>
+      {revisionCases.filter((item) => item.source === 'Figure 2').map((item) => (
+        <div>
+          <dt>{byId[item.outcome].label} <span class="muted">· {item.dataset}, DPR</span></dt>
+          <dd>
+            <q>{item.question}</q>
+            <span class="swap">{item.draft} → {item.revision}</span>
+            <span class="muted">{item.explanation}</span>
+          </dd>
+        </div>
+      ))}
     </dl>
   </div>
 
@@ -149,6 +143,21 @@ const cells = [
     font-family: var(--display);
     font-size: 17px;
     font-weight: 600;
+  }
+
+  @media (max-width: 400px) {
+    .grid th,
+    .grid td {
+      padding-inline: 4px;
+    }
+
+    .grid thead td {
+      width: 24%;
+    }
+
+    .grid .cell b {
+      font-size: 14px;
+    }
   }
 
   .grid .cell.key {

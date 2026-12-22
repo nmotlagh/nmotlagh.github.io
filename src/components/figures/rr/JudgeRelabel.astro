@@ -131,14 +131,21 @@ const panels = setups.map((s) => {
 
 <style>
   .judge {
+    container: judge / inline-size;
     display: grid;
     gap: 14px;
     min-width: 0;
   }
 
   .judge .readout .big {
-    font-size: 21px;
+    font-size: clamp(18px, 5vw, 21px);
     white-space: nowrap;
+  }
+
+  @container judge (max-width: 640px) {
+    .judge .readout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .panel {

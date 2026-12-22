@@ -4,6 +4,7 @@ import CiteBlock from '../../components/CiteBlock.astro';
 import AbstainFigure from '../../components/figures/AbstainFigure.astro';
 import ImageryFigure from '../../components/figures/ImageryFigure.astro';
 import SatelliteFigure from '../../components/figures/SatelliteFigure.astro';
+import RevisionGame from '../../components/figures/rr/RevisionGame.astro';
 import PairedOutcomes from '../../components/figures/rr/PairedOutcomes.astro';
 import PolicyTable1 from '../../components/figures/rr/PolicyTable1.astro';
 import JudgeRelabel from '../../components/figures/rr/JudgeRelabel.astro';
@@ -14,7 +15,7 @@ import { SITE_URL } from '../../data/site';
 import { findings, rejectOption, returnOrRevise, table1 } from '../../data/paper-figures';
 import { toBibtex } from '../../utils/bibtex';
 import { breadcrumbNode, graph, personNode, publicationNode, websiteNode } from '../../utils/schema';
-import { bibHref, firstAuthor, isLeadAuthor, isPreprint, markClass, myPart, paperLinks, statusMarks, venueLine } from './_papers';
+import { bibHref, firstAuthor, isLeadAuthor, isPreprint, myPart, paperDemo, paperLinks, statusMarks, venueLine } from './_papers';
 
 export async function getStaticPaths() {
   const publications = await getCollection('publications', ({ data }) => !data.draft);
@@ -39,6 +40,9 @@ const artifacts = (await getCollection('artifacts'))
 const experience = await getEntry('pages', 'experience');
 const bibtex = toBibtex(pub);
 const preprint = isPreprint(pub);
+const venue = preprint ? (data.citation?.note?.split(';')[0] ?? venueLine(pub)) : venueLine(pub);
+const contribution = myPart(pub);
+const demo = paperDemo(pub);
 const isExternal = (href: string) => /^https?:\/\//.test(href);
 
 const dateText = data.datePublished
@@ -67,24 +71,25 @@ const structuredData = graph([
 
 <BaseLayout title={data.title} description={preprint ? `Preprint, not peer-reviewed. ${data.tldr}` : data.tldr} structuredData={structuredData}>
   <div class="wall">
-    <header class="plate page-head paper-head">
-      <a class="backlink" href={`${base}publications/`}><span aria-hidden="true">←</span>&nbsp;Papers</a>
-      {preprint && <p class="pre-flag"><span class="st pre">Preprint, not peer-reviewed</span></p>}
-      <ul class="status">
-        {statusMarks(pub).filter((m) => !(preprint && m.kind === 'pre')).map((m) => <li class={markClass(m)}>{m.label}</li>)}
-      </ul>
+    <header class="plate paper-head">
       <h1>{data.title}</h1>
-      <p class="authors">{data.authors.map((author, i) => (<>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 ? ', ' : ''}</>))}{firstAuthor(pub) && <span class="first"> · first author</span>}</p>
-      {myPart(pub) && <p class="mine"><b>My part:</b> {myPart(pub)}</p>}
-      <p class="venue">
-        {preprint ? (data.citation?.note?.split(';')[0] ?? venueLine(pub)) : venueLine(pub)}{dateText && <> · <time datetime={data.datePublished}>{dateText}</time></>}
-      </p>
-      <p class="lede">{data.tldr}</p>
+      <div class="byline">
+        <p>{data.authors.map((author, i) => (<><span>{isLeadAuthor(author) ? <strong>{author}</strong> : author}{i < data.authors.length - 1 && ','}</span>{i < data.authors.length - 1 && ' '}</>))}{firstAuthor(pub) && <span class="vh"> (first author)</span>}</p>
+        <p class="venue">
+          <cite>{venue}</cite>{dateText && <> · {data.datePublished?.slice(0, 4) !== String(data.year) && 'Published '}<time datetime={data.datePublished}>{dateText}</time></>}
+          {statusMarks(pub).filter((m) => m.kind !== 'code').map((m) => (<> · {m.kind === 'pre' ? <strong>{m.label}</strong> : m.label}</>))}
+        </p>
+      </div>
       <ul class="tlinks" aria-label="Links for this paper">
         {paperLinks(pub).map((link) => (
           <li><a href={link.href} download={link.download ? '' : undefined} rel={isExternal(link.href) ? 'noopener' : undefined}>{link.label}</a></li>
         ))}
+        {demo && <li><a href={demo.href}>{demo.label}</a></li>}
       </ul>
+      <div class="summary">
+        <p>{data.tldr}</p>
+        {contribution && <p>{contribution}</p>}
+      </div>
     </header>
 
     {id === 'learning-when-to-say-i-dont-know' && (
@@ -99,7 +104,7 @@ const structuredData = graph([
           </section>
           <section class="plate side" aria-labelledby="results">
             <div class="fig-head"><h2 id="results">Results reported in the paper</h2></div>
-            <div class="table-wrap">
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="results">
               <table class="data-table">
                 <caption>Selective accuracy is accuracy on the images the classifier answers; coverage is the share it answers.</caption>
                 <thead>
@@ -124,7 +129,7 @@ const structuredData = graph([
       <div class="row wide-narrow">
         <section class="plate" aria-labelledby="tested">
           <div class="fig-head"><h2 id="tested">What the journal version tested</h2></div>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tested">
             <table class="data-table tested">
               <tbody>
                 <tr><th scope="row">Number of classes</th><td>From 2 to 1,000</td></tr>
@@ -173,6 +178,7 @@ const structuredData = graph([
 
     {id === 'adaptive-qa-abstention' && (
       <>
+        <RevisionGame />
         <div class="row wide-narrow">
           <section class="plate" aria-labelledby="about-paper">
             <div class="fig-head"><h2 id="about-paper">The question</h2></div>
@@ -258,10 +264,10 @@ const structuredData = graph([
     {artifacts.length > 0 && (
       <section class="plate" aria-labelledby="related-code">
         <div class="fig-head"><h2 id="related-code">Code</h2></div>
+        <p class="small muted">Public code, not peer-reviewed</p>
         <ul class="code-list">
           {artifacts.map((artifact) => (
             <li>
-              <ul class="status"><li class="st code">Public code, not peer-reviewed</li></ul>
               <h3><a href={artifact.data.repo} rel="noopener">{artifact.data.name}</a></h3>
               <p class="small muted">{artifact.data.summary}</p>
             </li>
@@ -271,89 +277,53 @@ const structuredData = graph([
       </section>
     )}
 
-    <section class="plate">
-      <CiteBlock bibtex={bibtex} downloadHref={bibHref(id)} />
-    </section>
+    <CiteBlock bibtex={bibtex} downloadHref={bibHref(id)} />
   </div>
 </BaseLayout>
 
 <style>
-  .paper-head h1 {
-    max-width: 30ch;
-  }
-
-  .paper-head .status {
-    margin-top: 2px;
-  }
-
-  .first {
-    color: var(--ink-2);
-  }
-
-  .mine {
-    font-size: 15px;
-  }
-
-  .authors {
-    font-size: 15.5px;
-    color: var(--ink-2);
-  }
-
-  .authors strong {
-    color: var(--ink);
-  }
-
-  .venue {
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .pre-flag .st {
-    font-family: var(--display);
-    font-size: 22px;
-    font-weight: 700;
-    gap: 12px;
-    letter-spacing: -0.01em;
-  }
-
-  .pre-flag .st::before {
-    width: 16px;
-    height: 16px;
-    box-shadow: inset 0 0 0 2px var(--ink);
-  }
-
-  @media (min-width: 720px) {
-    .pre-flag .st {
-      font-size: 26px;
-    }
-  }
-
-  .plate > .fig-head + :global(*) {
-    margin-top: 14px;
-  }
-
-  .side {
+  .paper-head {
     display: grid;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65em;
     align-content: start;
   }
 
-  .side > .fig-head + * {
-    margin-top: 0;
+  .paper-head h1 {
+    margin: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
-  .body :global(h2) {
-    font-size: 19px;
+  .byline span {
+    display: inline-block;
+  }
+
+  .venue {
+    margin-top: 0.12em;
+    font-size: 0.94em;
+    text-wrap: pretty;
+  }
+
+  .summary p + p {
+    margin-top: 0.45em;
+  }
+
+  .plate > .fig-head + *,
+  .table-wrap + p,
+  .code-list + p {
+    margin-top: 0.6em;
   }
 
   .tested th[scope='row'] {
-    font-weight: 600;
-    white-space: nowrap;
+    width: 30%;
+    font-weight: 700;
   }
 
   .rr-results {
     display: grid;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9em;
   }
 
   .rr-results > .fig-head + * {
@@ -361,51 +331,30 @@ const structuredData = graph([
   }
 
   .rr-results > .readout .big {
-    font-size: 23px;
+    font-size: clamp(1.125rem, 3.4vw, 1.6rem);
     white-space: nowrap;
   }
 
-  @media (min-width: 720px) {
-    .rr-results > .readout .big {
-      font-size: 30px;
-    }
+  .negatives {
+    padding-inline-start: 1.25em;
   }
 
-  .negatives {
-    display: grid;
-    gap: 12px;
-    padding-left: 1.2em;
-    max-width: 78ch;
+  .negatives li + li {
+    margin-top: 0.66em;
   }
 
   .code-list {
     list-style: none;
     padding: 0;
-    display: grid;
-    gap: 14px 40px;
-    grid-template-columns: minmax(0, 1fr);
-    margin-bottom: 10px;
   }
 
-  @media (min-width: 1000px) {
-    .code-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .code-list li {
+    margin-top: 0.84em;
   }
 
-  .code-list > li {
-    display: grid;
-    gap: 4px;
-    border-top: 1px solid var(--grid);
-    padding-top: 12px;
-    min-width: 0;
-  }
-
-  .code-list h3 a {
-    text-decoration: none;
-  }
-
-  .code-list h3 a:hover {
-    text-decoration: underline;
+  .code-list h3 {
+    font-size: 1em;
+    font-weight: 400;
+    margin-bottom: 0.24em;
   }
 </style>

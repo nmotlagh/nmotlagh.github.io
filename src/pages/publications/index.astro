@@ -81,23 +81,18 @@ const structuredData = graph([
     <header class="plate page-head">
       <h1>Papers and code</h1>
       <p class="lede">
-        Four first-author peer-reviewed papers, one arXiv preprint on retrieval-augmented QA revision, and the public
-        code behind them. Each paper has its own page with figures, exact results, and a citation.
+        Four first-author peer-reviewed papers on selective prediction, multimodal translation, and satellite imagery,
+        plus an arXiv preprint on revising answers.
       </p>
-      <ul class="tlinks">
+      <ul class="tlinks" aria-label="Publication resources">
         <li><a href={links.scholar} rel="me noopener">Google Scholar</a></li>
         <li><a href="#code">Code</a></li>
         <li><a href={`${base}citations.bib`}>All citations (.bib)</a></li>
       </ul>
-      <ul class="status key" aria-label="Status marks">
-        <li class="st">Peer-reviewed</li>
-        <li class="st pre">Preprint, not peer-reviewed</li>
-        <li class="st code">Public code, not peer-reviewed</li>
-      </ul>
     </header>
 
     <section class="plate" aria-labelledby="peer-reviewed">
-      <div class="fig-head"><h2 id="peer-reviewed">Peer-reviewed papers</h2></div>
+      <h2 id="peer-reviewed">Peer-reviewed papers</h2>
       <div class="list">
         {peerReviewed.map((pub) => <PublicationCard entry={pub} />)}
       </div>
@@ -105,7 +100,7 @@ const structuredData = graph([
 
     {preprints.length > 0 && (
       <section class="plate" aria-labelledby="preprints">
-        <div class="fig-head"><h2 id="preprints">Preprint, not peer-reviewed</h2></div>
+        <h2 id="preprints">Preprint</h2>
         <div class="list">
           {preprints.map((pub) => <PublicationCard entry={pub} />)}
         </div>
@@ -113,126 +108,101 @@ const structuredData = graph([
     )}
 
     <section class="plate" id="code" aria-labelledby="code-title">
-      <div class="fig-head"><h2 id="code-title">Code</h2></div>
-      <p class="intro muted">
+      <h2 id="code-title">Code</h2>
+      <p>
         Public repositories behind the papers, each with what it reproduces. Code is not peer-reviewed, including the
         2026 follow-ups.
       </p>
-      <ul class="code-list">
-        {artifacts.map((artifact) => {
-          const ties = artifact.data.tiesTo.filter((slug) => titleById.has(slug));
+      <ul class="code-list" role="list">
+        {artifacts.map(({ id, data }) => {
+          const ties = data.tiesTo.filter((slug) => titleById.has(slug));
           return (
-            <li class="repo-item">
-              <ul class="status"><li class="st code">Public code</li></ul>
-              <h3 id={`code-${artifact.id}`}><a href={artifact.data.repo} rel="noopener">{artifact.data.name}</a></h3>
-              <p class="repo">{repoPath(artifact.data.repo)}</p>
-              <p>{artifact.data.summary}</p>
-              <p class="sub">What it reproduces</p>
-              <ol class="steps">
-                {artifact.data.reproduce.map((step) => <li>{step}</li>)}
-              </ol>
-              {ties.length > 0 && (
-                <p class="ties">Paper: {ties.map((slug, i) => (<><a href={paperHref(slug)}>{titleById.get(slug)}</a>{i < ties.length - 1 ? '; ' : ''}</>))}</p>
-              )}
+            <li>
+              <h3 id={`code-${id}`}><a href={data.repo} rel="noopener">{data.name}</a></h3>
+              <p>{data.summary}</p>
+              <details class="small">
+                <summary aria-label={`Reproduction steps for ${data.name}`}>Reproduction steps</summary>
+                <p class="repo muted">{repoPath(data.repo)}</p>
+                <ol>
+                  {data.reproduce.map((step) => <li>{step}</li>)}
+                </ol>
+                {ties.length > 0 && (
+                  <ul class="related" aria-label="Related papers">
+                    {ties.map((slug) => <li><a href={paperHref(slug)}>{titleById.get(slug)}</a></li>)}
+                  </ul>
+                )}
+              </details>
             </li>
           );
         })}
-        <li class="repo-item">
-          <ul class="status"><li class="st pre">Preprint, not peer-reviewed</li></ul>
-          <h3><a href={returnOrRevise.page}>{returnOrRevise.title}</a></h3>
-          <p>The paper was cleared for public release; the code has not been through that approval yet.</p>
-        </li>
       </ul>
+      <p class="small">
+        <a href={returnOrRevise.page}>{returnOrRevise.title}</a> ({returnOrRevise.status}).
+        The paper was cleared for public release. The code has not been through that approval yet.
+      </p>
     </section>
   </div>
 </BaseLayout>
 
 <style>
-  .page-head .tlinks {
-    margin-top: 4px;
-  }
-
-  .status.key {
-    border-top: 1px solid var(--grid);
-    padding-top: 10px;
-    font-weight: 400;
-  }
-
-  .status.key .st {
-    font-weight: 500;
-  }
-
-  .list {
-    display: grid;
-    margin-top: 6px;
-  }
-
-  .list > :global(.pub:first-child) {
-    border-top: 0;
-  }
-
-  .intro {
-    margin-top: 12px;
-    max-width: 68ch;
+  .list, .code-list {
+    margin-top: 0.8em;
   }
 
   .code-list {
     list-style: none;
     padding: 0;
-    margin-top: 10px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    column-gap: 40px;
+    margin-bottom: 1.4em;
   }
 
-  @media (min-width: 1000px) {
-    .code-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .code-list > li + li {
+    margin-top: 1.25em;
   }
 
-  .repo-item {
-    display: grid;
-    gap: 6px;
-    align-content: start;
-    padding: 18px 0 12px;
-    border-top: 1px solid var(--grid);
-    min-width: 0;
-    font-size: 15px;
+  .code-list h3 {
+    font-size: 1.02em;
+    font-weight: 400;
+    margin: 0 0 0.2em;
+    text-wrap: balance;
   }
 
-  .repo-item h3 a {
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  .code-list p {
+    margin: 0;
+    text-wrap: pretty;
   }
 
-  .repo-item h3 a:hover {
+  .code-list details {
+    margin-top: 0.2em;
+  }
+
+  .code-list summary {
+    width: fit-content;
+    min-height: 24px;
+    cursor: pointer;
+  }
+
+  .code-list summary:hover {
     text-decoration: underline;
   }
 
-  .repo {
-    font-size: 13.5px;
-    color: var(--ink-2);
+  .code-list .repo {
     overflow-wrap: anywhere;
+    margin-top: 0.45em;
   }
 
-  .sub {
-    font-size: 13.5px;
-    font-weight: 600;
-    margin-top: 4px;
+  .code-list ol, .related {
+    padding-left: 1.6em;
+    margin: 0.55em 0;
   }
 
-  .steps {
-    padding-left: 1.3em;
-    display: grid;
-    gap: 3px;
-    font-size: 14.5px;
-    color: var(--ink-2);
-  }
+  @media (max-width: 48rem) {
+    .code-list a, .code-list summary {
+      padding-block: 0.55em;
+      min-height: 44px;
+    }
 
-  .ties {
-    font-size: 14px;
+    .code-list a {
+      display: block;
+    }
   }
 </style>

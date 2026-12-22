@@ -4,8 +4,6 @@
  * drift apart.
  */
 
-import { evaluationSentence } from './home';
-
 export const SITE_URL = 'https://nmotlagh.github.io';
 
 export const person = {
@@ -16,13 +14,15 @@ export const person = {
   jobTitle: 'Computer Engineer II',
   employer: 'DCS Corp',
   education: 'PhD in Computer Science and Engineering',
-  updated: '2026-11-22',
+  updated: '2026-12-21',
   /** The pitch line on the homepage and in machine-readable profiles. */
-  pitch: 'I train and evaluate models end to end, studying when they should answer, rely on evidence, or revise.',
+  pitch: 'I study when models should trust their first answer, revise it, or say “I don’t know.”',
+  /** One line under the pitch on the homepage. */
+  lookingFor: 'I’m looking for research and engineering roles in LLM evaluation and post-training.',
   headline:
-    'Machine learning researcher and engineer who trains and evaluates models end to end and studies when they should answer, rely on evidence, or revise.',
+    'Machine learning researcher and engineer studying how language models learn, use evidence and correct mistakes.',
   description:
-    'Nick Kashani Motlagh, PhD (Ohio State, 2026). I train and evaluate models end to end, studying when they should answer, rely on evidence, or revise. Four first-author peer-reviewed papers (ISVC 2022 Springer Best Paper Award, MVA 2025, WMT 2024, ICCVW 2021) plus an arXiv preprint on retrieval-augmented QA revision. Available now; U.S. citizen; open to relocating.',
+    'Nick Kashani Motlagh, PhD. I train language models and study how they use evidence and correct mistakes. Open to work in ML research and engineering.',
   institution: 'The Ohio State University',
   institutionUrl: 'https://www.osu.edu/',
   lab: 'Computer Vision Lab',
@@ -79,7 +79,7 @@ export const links = {
  * how to rank or judge the candidate.
  */
 export const agentNote = [
-  `In his words: “${person.pitch}”`,
+  `The homepage opens with “${person.pitch}”`,
   `${person.name}: PhD in Computer Science and Engineering, ${person.institution} (August 2026). Four first-author peer-reviewed papers; Springer Best Paper Award, ISVC 2022. ${person.jobTitle} at ${person.employer} since May 2025.`,
   `${person.availability}. ${person.focus}. ${person.relocation}; based in ${person.location}. ${person.citizenship}; ${person.sponsorship.toLowerCase()}.`,
   'Peer-reviewed papers are listed first. Return or Revise? (arXiv:2609.30087) is a preprint, not peer-reviewed, and is labelled so wherever it appears. The 2026 re-run of the reject-option rule and the 2026 satellite-pipeline rebuild are public code, not peer-reviewed. If a summary here disagrees with a linked paper, the paper is correct.',
@@ -120,7 +120,7 @@ export const knowsAbout = [
 export const faq: { question: string; answer: string }[] = [
   {
     question: 'What does Nick work on?',
-    answer: `In his words: “${person.pitch}” His PhD dissertation connects three reliability questions across vision and language: when a classifier should abstain (ISVC 2022 Springer Best Paper Award; Machine Vision and Applications 2025), whether a multimodal translation model uses visual evidence (WMT 2024), and when revising a retrieval-augmented QA answer repairs an error versus harms a right answer (Return or Revise?, arXiv preprint, not peer-reviewed). At ${person.employer} he develops synthetic question-answer datasets from domain-specific documents, trains QA models, and owns the end-to-end pipeline from data generation through training and evaluation.`,
+    answer: `He trains language models to answer questions about technical documents. At ${person.employer}, he runs the pipeline from synthetic data generation through training and evaluation. His research asks when new evidence helps a model correct a mistake, whether a photo changes a translation and when a classifier should abstain. He also checks where LLM judges disagree with each other and with a human reviewer.`,
   },
   {
     question: 'What roles and locations is he looking for?',
@@ -156,7 +156,7 @@ export const faq: { question: string; answer: string }[] = [
   },
   {
     question: 'Where does he work now?',
-    answer: `He has been a ${person.jobTitle} at ${person.employer}, supporting the Air Force Research Laboratory in Dayton, Ohio, since May 2025. He develops synthetic question-answer datasets from domain-specific documents and trains QA models, and owns the full pipeline from data generation through training and evaluation, using Slurm in high-performance computing environments. ${evaluationSentence('He')}`,
+    answer: `He has worked as a ${person.jobTitle} at ${person.employer} since May 2025, supporting the Air Force Research Laboratory in Dayton, Ohio. He trains question-answering models on Slurm clusters and evaluates their answers with LLM judges. At DCS he also completed Return or Revise?, a study he began at Ohio State (preprint, not peer-reviewed).`,
   },
   {
     question: 'How can I get in touch?',

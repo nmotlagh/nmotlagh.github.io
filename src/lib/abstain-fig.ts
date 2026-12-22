@@ -59,6 +59,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 export interface Texts {
+  answered: string;
   cov: string;
   covDen: string;
   sel: string;
@@ -80,6 +81,7 @@ export const texts = (s: Split, testRight: number, nVal: number, t: number, lear
   const cl = fmtConf(confOf(learned));
   const d = fmtDelta(delta);
   return {
+    answered: nf.format(s.answered),
     cov: pct(s.coverage),
     covDen: `${nf.format(s.answered)} of ${nf.format(s.total)} test images`,
     sel: s.answered ? pct(s.selectAcc) : '–',
@@ -133,11 +135,14 @@ const svgOpen = (W: number, H: number, cls: string) =>
  * right (solid), coloured by which side of the threshold `t` each part falls.
  * `id` keeps clip-path ids unique between the copies on a page.
  */
-export const histSvg = (W: number, h: Hist, t: number, learned: number, s: Split, id: string, cls = '') => {
+export const histSvg = (
+  W: number, h: Hist, t: number, learned: number, s: Split,
+  id: string, { compact = false, cls = '' } = {},
+) => {
   const narrow = W < 560;
-  const H = narrow ? 200 : 260;
-  const top = 40;
-  const base = H - 34;
+  const H = compact ? clamp(Math.round(W / 4), 118, 246) : narrow ? 200 : 260;
+  const top = compact ? (narrow ? 16 : 28) : 40;
+  const base = compact ? H - 1 : H - 34;
   const ph = base - top;
   const x = (score: number) => r1(fracOf(score) * W);
   const y = (count: number) => r1(base - (count / h.yTop) * ph);
@@ -156,21 +161,12 @@ export const histSvg = (W: number, h: Hist, t: number, learned: number, s: Split
   let grid = '';
   for (let v = step; v <= h.yTop; v += step) {
     grid += `<line class="af-gl" x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`;
-    grid += `<text x="0" y="${y(v) - 4}">${nf.format(v)}</text>`;
-  }
-  grid += `<text x="${W}" y="${y(h.yTop) - 4}" text-anchor="end">images per bin</text>`;
-  let ticks = '';
-  for (const p of TICKS) {
-    const xx = x(scoreOf(p));
-    ticks += `<line class="af-tk" x1="${xx}" x2="${xx}" y1="${base}" y2="${base + 4}"/>`;
-    ticks += `<text x="${xx}" y="${base + 16}" text-anchor="middle">${String(p).replace(/^0/, '')}</text>`;
+    if (!compact) grid += `<text x="0" y="${y(v) - 4}">${nf.format(v)}</text>`;
   }
   const xt = x(t);
   const xl = x(learned);
-  const fitL = xt > 72;
-  const fitR = W - xt > 86;
   const moved = Math.abs(t - learned) >= 1;
-  return (
+  const plot =
     svgOpen(W, H, cls) +
     `<defs><path id="af-r-${id}" d="${dR}"/><path id="af-w-${id}" d="${dW}"/>` +
     `<clipPath id="af-cd-${id}"><rect x="-1" y="0" width="${r1(xt + 1)}" height="${H}"/></clipPath>` +
@@ -179,18 +175,30 @@ export const histSvg = (W: number, h: Hist, t: number, learned: number, s: Split
     `<g clip-path="url(#af-cd-${id})"><use href="#af-w-${id}" fill="url(#af-hd)"/><use href="#af-r-${id}" class="af-dec"/></g>` +
     `<g clip-path="url(#af-ca-${id})"><use href="#af-w-${id}" fill="url(#af-ha)"/><use href="#af-r-${id}" class="af-ans"/></g>` +
     `<line class="af-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>` +
-    ticks +
-    `<text x="${W}" y="${H - 2}" text-anchor="end">${
-      narrow ? 'model’s confidence (stretched near 1)' : 'the model’s confidence in its answer (axis stretched near 1)'
-    }</text>` +
     (moved
       ? `<line class="af-ll" x1="${xl}" x2="${xl}" y1="${top - 6}" y2="${base}"/><path class="af-lm" d="M${xl - 5} ${top - 13}h10l-5 7z"/>`
       : '') +
-    `<line class="af-tl" x1="${xt}" x2="${xt}" y1="4" y2="${base}"/>` +
-    (fitL
+    `<line class="af-tl" x1="${xt}" x2="${xt}" y1="4" y2="${base}"/>`;
+
+  // The homepage has its labels below the slider. The paper also shows the axes and counts.
+  if (compact) return plot + '</svg>';
+
+  let ticks = '';
+  for (const p of TICKS) {
+    const xx = x(scoreOf(p));
+    ticks += `<line class="af-tk" x1="${xx}" x2="${xx}" y1="${base}" y2="${base + 4}"/>`;
+    ticks += `<text x="${xx}" y="${base + 16}" text-anchor="middle">${String(p).replace(/^0/, '')}</text>`;
+  }
+  return (
+    plot + ticks +
+    `<text x="${W}" y="${y(h.yTop) - 4}" text-anchor="end">images per bin</text>` +
+    `<text x="${W}" y="${H - 2}" text-anchor="end">${
+      narrow ? 'model’s confidence (stretched near 1)' : 'the model’s confidence in its answer (axis stretched near 1)'
+    }</text>` +
+    (xt > 72
       ? `<text class="af-ld" x="${xt - 8}" y="14" text-anchor="end">Declined</text><text class="af-lc" x="${xt - 8}" y="29" text-anchor="end">${nf.format(s.declined)}</text>`
       : '') +
-    (fitR
+    (W - xt > 86
       ? `<text class="af-la" x="${xt + 8}" y="14">Answered</text><text class="af-lc" x="${xt + 8}" y="29">${nf.format(s.answered)}</text>`
       : '') +
     '</svg>'

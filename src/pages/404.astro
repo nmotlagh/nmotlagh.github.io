@@ -3,19 +3,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 const base = import.meta.env.BASE_URL;
 const destinations = [
-  { label: 'Home', href: base, note: 'The two research questions and the live figure.' },
+  { label: 'Home', href: base, note: 'Publications, preprint and contact links.' },
   { label: 'Papers', href: `${base}publications/`, note: 'Every paper, with its status, PDF, code, and BibTeX.' },
   { label: 'About', href: `${base}about/`, note: 'Background, how I work, timeline, and education.' },
-  { label: 'Resume (PDF)', href: `${base}resume.pdf`, note: 'Education, experience, publications, and skills.' },
+  { label: 'Résumé (PDF)', href: `${base}resume.pdf`, note: 'Education, experience, publications, and skills.' },
 ];
 ---
 
-<BaseLayout title="Page not found" description="There is no page at this address." noindex>
+<BaseLayout title="Page not found" description="Page not found" noindex>
   <div class="wall">
     <section class="plate notfound" aria-labelledby="notfound-title">
       <div class="page-head">
         <p class="code">Error 404</p>
-        <h1 id="notfound-title">There is no page at this address.</h1>
+        <h1 id="notfound-title">Page not found</h1>
         <p class="lede">
           The link may be mistyped, or the page may have moved when the site was reorganized. One of these
           should have what you were after.
@@ -36,51 +36,8 @@ const destinations = [
 </BaseLayout>
 
 <style>
-  .notfound {
-    display: grid;
-    gap: 28px;
-    min-height: min(60vh, 560px);
-    align-content: start;
-  }
-
-  .code {
-    color: var(--ink-2);
-    font-size: 15px;
-  }
-
-  .dest {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    max-width: var(--measure);
-    border-top: 1px solid var(--grid);
-  }
-
-  .dest li {
-    display: grid;
-    gap: 0 18px;
-    padding: 4px 0 10px;
-    border-bottom: 1px solid var(--grid);
-  }
-
-  .dest a {
-    display: inline-flex;
-    align-items: center;
-    justify-self: start;
-    min-height: 44px;
-    font-weight: 600;
-    font-size: 17px;
-  }
-
-  .dest .muted {
-    font-size: 15px;
-  }
-
-  @media (min-width: 720px) {
-    .dest li {
-      grid-template-columns: 11rem minmax(0, 1fr);
-      align-items: center;
-      padding: 2px 0;
-    }
-  }
+  .dest { padding-left: 1.25em; margin-top: 1.1em; }
+  .dest li + li { margin-top: 0.6em; }
+  .dest a { margin-right: 0.5em; }
+  .code, .muted { font-size: 0.92em; }
 </style>

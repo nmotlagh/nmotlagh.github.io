@@ -11,10 +11,10 @@ const H = `h${headingLevel}` as 'h2' | 'h3';
 
 <section class="cite" aria-labelledby="cite-title">
   <div class="cite__head">
-    <H id="cite-title">Cite</H>
+    <H id="cite-title">Citation</H>
     <div class="cite__actions">
-      <button class="btn" type="button" data-cite-copy>Copy BibTeX</button>
-      <a class="btn" href={downloadHref} download>Download .bib</a>
+      <button type="button" data-cite-copy hidden>Copy BibTeX</button>
+      <a href={downloadHref} download>Download .bib</a>
     </div>
   </div>
   <p class="vh" aria-live="polite" data-cite-status></p>
@@ -27,6 +27,7 @@ const H = `h${headingLevel}` as 'h2' | 'h3';
     const status = root?.querySelector<HTMLElement>('[data-cite-status]');
     const source = root?.querySelector<HTMLElement>('[data-cite-source]');
     if (!source) return;
+    button.hidden = false;
     const idle = button.textContent ?? 'Copy BibTeX';
     let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -50,7 +51,7 @@ const H = `h${headingLevel}` as 'h2' | 'h3';
         const selection = window.getSelection();
         selection?.removeAllRanges();
         selection?.addRange(range);
-        say('BibTeX selected; use your copy shortcut.', 'Selected');
+        say('BibTeX selected. Use your copy shortcut.', 'Selected');
       }
     });
   });
@@ -58,41 +59,72 @@ const H = `h${headingLevel}` as 'h2' | 'h3';
 
 <style>
   .cite {
-    display: grid;
-    gap: 12px;
     min-width: 0;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.15em;
+  }
+
+  .cite__head,
+  .cite__actions {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25em 1em;
   }
 
   .cite__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     justify-content: space-between;
-    gap: 8px 16px;
-    border-top: 2px solid var(--rule);
-    padding-top: 10px;
+  }
+
+  .cite__head :is(h2, h3) {
+    margin: 0;
   }
 
   .cite__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    font-size: 0.92em;
+  }
+
+  .cite__actions button {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--link);
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.11em;
+    cursor: pointer;
+  }
+
+  .cite__actions button:hover {
+    text-decoration-thickness: 0.1em;
+  }
+
+  .cite__actions button:not([hidden]),
+  .cite__actions a {
+    display: inline-flex;
+    min-height: 24px;
+    align-items: center;
   }
 
   .cite__code {
-    margin: 0;
-    padding: 14px 16px;
-    overflow-x: auto;
-    background: var(--grid-2);
+    margin: 0.85em 0 0;
     color: var(--ink);
-    font: 400 13px/1.65 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    font: 400 clamp(0.835rem, 0.8em, 1rem)/1.55 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
     tab-size: 2;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    letter-spacing: normal;
   }
 
-  .cite__code:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+  .cite__code code {
+    font: inherit;
+  }
+
+  @media (max-width: 48rem), (pointer: coarse) {
+    .cite__actions button:not([hidden]),
+    .cite__actions a {
+      min-height: 44px;
+    }
   }
 </style>

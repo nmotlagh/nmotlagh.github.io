@@ -25,14 +25,15 @@ Inspect the production preview on mobile and desktop, in light and dark themes. 
 ## Content map
 
 - `src/data/site.ts`: shared identity, pitch, target roles, profile links, and FAQ text for machine-readable endpoints. Update the review date when reviewing this copy.
-- `src/data/home.ts`: homepage copy for "How I work", current role (at resume scope), and stack.
+- `src/pages/index.astro`: the homepage, a short introduction and a plain list of papers.
+- `src/data/home.ts`: "How I work" copy for About, current role (at resume scope), and stack.
 - `src/data/paper-figures.ts`: paper-cited numbers shared across figures, tables, and summaries.
 - `src/content/pages/`: biography, experience, education, and service.
 - `src/content/publications/`: paper metadata and detail pages. Preprints use `preprint: true` and `citation.type: misc`; unpublished work uses `citation.type: unpublished`. Both are kept separate from peer-reviewed publications.
 - `src/content/artifacts/`: public code and data links rendered under `/publications/#code`.
 - `src/content/news/`: dated milestones included in `profile.json` and `llms-full.txt` (`/news/` redirects to `/`).
 - `src/layouts/BaseLayout.astro`: navigation, footer, self-hosted fonts, and shared metadata.
-- `src/styles/lab.css`: responsive figure-wall layout and light/dark theme tokens.
+- `src/styles/lab.css`: the single-column academic layout and light/dark theme tokens.
 
 The profile JSON, JSON-LD, text summaries, publication Markdown, BibTeX, RSS, and sitemap are generated from these sources. Their routes remain available without adding technical links to the main navigation.
 

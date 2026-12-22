@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { SITE_URL, agentNote, links, person } from '../data/site';
-import { currentRole, evaluationSentence } from '../data/home';
+import { currentRole } from '../data/home';
 import {
   careerData,
   isPeerReviewed,
@@ -21,7 +21,7 @@ export const GET: APIRoute = async () => {
   const peerReviewed = publications.filter(isPeerReviewed);
   const notReviewed = publications.filter((entry) => !isPeerReviewed(entry));
   const code = await publicCode();
-  const { education } = await careerData();
+  const { education, currentHighlights } = await careerData();
 
   const body = `# ${person.name}
 
@@ -36,7 +36,7 @@ Profile reviewed ${person.updated}.
 - Location: Based in ${person.location}. ${person.relocation}.
 - Work authorization: ${person.citizenship}; ${person.sponsorship.toLowerCase()}.
 - Contact: ${person.email} · Resume: ${SITE_URL}/resume.pdf
-- Current role: ${currentRole.title}, ${currentRole.org}, supporting the Air Force Research Laboratory (Dayton, Ohio), May 2025 to present. ${currentRole.bullets.join(' ')} ${evaluationSentence('He')}
+- Current role: ${currentRole.title}, ${currentRole.org}, supporting the Air Force Research Laboratory (Dayton, Ohio), May 2025 to present. ${currentHighlights.join(' ')}
 - Education: ${education.map((item) => `${item.degree} ${item.field}, ${item.institution} (${item.timeframe})`).join('; ')}
 
 ## Peer-reviewed papers (first author on all)
@@ -62,7 +62,9 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}
 
 ## Site pages
 
-- [Home](${SITE_URL}/): the three reliability questions (abstention, RAG revision, and multimodal visual grounding), current end-to-end QA engineering work, and a live figure of the reject-option rule on CIFAR-100 test images.
+- [Home](${SITE_URL}/) lists publications, a preprint and contact information.
+- The [interactive CIFAR-100 demo](${SITE_URL}/publications/learning-when-to-say-i-dont-know/#fig-threshold) uses one threshold for all classes. The papers learn one per class.
+- [Would you revise?](${SITE_URL}/publications/adaptive-qa-abstention/#would-you-revise) uses four selected answer pairs from the Return or Revise? preprint (not peer-reviewed). The reader’s score is separate from the full test results.
 - [Papers](${SITE_URL}/publications/): every paper with its status and links to PDF, arXiv, DOI, code, and BibTeX.
 - [About](${SITE_URL}/about/): background, how he works, timeline, education, and service.
 

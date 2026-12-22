@@ -1,0 +1,504 @@
+---
+import { returnOrRevise, revisionCases, table1, table14 } from '../../../data/paper-figures';
+
+const count = new Intl.NumberFormat('en-US').format;
+const percent = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
+const size = revisionCases.length;
+const repairs = revisionCases.filter(({ outcome }) => outcome === 'repair').length;
+const strategies = [
+  { label: 'Always keep', accuracy: table1.dpr.ret },
+  { label: 'Always revise', accuracy: table1.dpr.revise },
+  { label: 'Trained policy', accuracy: table1.dpr.policy },
+];
+---
+
+<figure id="would-you-revise" aria-labelledby="revise-title">
+  <div class="intro">
+    <h2 id="revise-title">Would you revise?</h2>
+    <p>Keep the model’s first answer or give it a second try with evidence from Wikipedia.</p>
+  </div>
+
+  <div class="game">
+    <script is:inline>
+      // Keep the answers covered while earlier deferred scripts load. If the
+      // game fails to start, fall back to the readable set of examples.
+      {
+        const game = document.currentScript.parentElement;
+        game.dataset.loading = '';
+        document.addEventListener('DOMContentLoaded', () => delete game.dataset.loading, { once: true });
+      }
+    </script>
+    <div class="progress" hidden>
+      <span class="steps" aria-hidden="true">
+        {revisionCases.map((_, i) => <span class:list={{ current: i === 0 }}></span>)}
+      </span>
+      <span data-position>Question 1 of {count(size)}</span>
+      <span data-score></span>
+    </div>
+
+    {revisionCases.map((item, index) => {
+      const keep = item.outcome === 'harm';
+      return (
+        <section data-round data-best={keep ? 'keep' : 'revise'} aria-labelledby={`question-${index}`}>
+          <h3 id={`question-${index}`} tabindex="-1">{item.question}</h3>
+          <details class="evidence">
+            <summary>What did the search find?</summary>
+            <p>{item.evidence}</p>
+          </details>
+          <div class="answers">
+            <div>
+              <span class="label">First answer</span>
+              <p>{item.draft}</p>
+              <span class="grade">
+                <span class:list={['sw', keep ? 'ink' : 'hatch']} aria-hidden="true"></span>
+                {keep ? 'Correct' : 'Incorrect'}<strong data-yours="keep" hidden>Your pick</strong>
+              </span>
+            </div>
+            <div>
+              <span class="label">Revision</span>
+              <p data-revision>{item.revision}</p>
+              <p class="mystery" hidden>Hidden</p>
+              <span class="grade">
+                <span class:list={['sw', keep ? 'hatch' : 'ink']} aria-hidden="true"></span>
+                {keep ? 'Incorrect' : 'Correct'}<strong data-yours="revise" hidden>Your pick</strong>
+              </span>
+            </div>
+            <button type="button" class="btn" data-pick="keep" hidden disabled>Keep answer</button>
+            <button type="button" class="btn" data-pick="revise" hidden disabled>Let it revise</button>
+          </div>
+          <p class="reason">
+            {item.explanation}
+            {'policy' in item && <strong> The policy I trained {item.policy}.</strong>}
+          </p>
+          <p class="source">{item.dataset} · {item.source}</p>
+        </section>
+      );
+    })}
+
+    <section class="recap">
+      <h3 tabindex="-1">What happens on all {count(returnOrRevise.questions)} questions?</h3>
+      <p>
+        I picked these examples to show how revision can go wrong. Here, keeping every
+        draft beats revising every answer, {count(size - repairs)} to {count(repairs)}.
+        On the full test, the order flips.
+      </p>
+      <dl>
+        {strategies.map(({ label, accuracy }) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>
+              <span class="bar" aria-hidden="true"><span style={`width: ${accuracy}%`}></span></span>
+              {percent(accuracy)}%
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        With the DPR search system, revision fixed {count(table14.dpr.repair.total)} mistakes and spoiled
+        {' '}{count(table14.dpr.harm.total)} correct answers. I trained a model to decide when to revise.
+        <a href="#rr-results">See how I tested it</a>.
+      </p>
+      <p class="source">{returnOrRevise.drafter} · Tables 1 and 14 · Policy accuracy averaged over three training runs.</p>
+    </section>
+
+    <div class="actions" hidden>
+      <button type="button" class="text-button" data-reset>Start over</button>
+      <button type="button" class="text-button" data-back>← Back</button>
+      <button type="button" class="btn solid" data-next>Next question →</button>
+    </div>
+    <p class="vh" role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+
+  <figcaption>
+    <a href={returnOrRevise.pdf}>Read the preprint</a>
+    <span class="st pre">{returnOrRevise.status}</span>
+    <details>
+      <summary>Sources and scoring</summary>
+      <p>
+        These are recorded answers from
+        {' '}<a href={`${returnOrRevise.pdf}v1#page=2`}>Figure 2</a> and
+        {' '}<a href={`${returnOrRevise.pdf}v1#page=16`}>Appendix A.3</a>.
+        I summarized the evidence and paraphrased the appendix questions. You get a point
+        if the answer you choose was graded correct in the study. The appendix also reports
+        what my trained policy chose for the two examples in Figure 2.
+      </p>
+    </details>
+  </figcaption>
+</figure>
+
+<script>
+  const game = document.querySelector<HTMLElement>('#would-you-revise .game')!;
+  const rounds = Array.from(game.querySelectorAll<HTMLElement>('[data-round]'));
+  const recap = game.querySelector<HTMLElement>('.recap')!;
+  const steps = game.querySelectorAll<HTMLElement>('.steps > span');
+  const position = game.querySelector<HTMLElement>('[data-position]')!;
+  const score = game.querySelector<HTMLElement>('[data-score]')!;
+  const actions = game.querySelector<HTMLElement>('.actions')!;
+  const back = game.querySelector<HTMLButtonElement>('[data-back]')!;
+  const next = game.querySelector<HTMLButtonElement>('[data-next]')!;
+  const reset = game.querySelector<HTMLButtonElement>('[data-reset]')!;
+  const live = game.querySelector<HTMLElement>('[role="status"]')!;
+  const count = new Intl.NumberFormat('en-US').format;
+  const picks: string[] = [];
+  let current = 0;
+
+  function show(action: 'initial' | 'pick' | 'move') {
+    const finished = current === rounds.length;
+    const answered = !!picks[current];
+    let correct = 0;
+    rounds.forEach((round, index) => {
+      round.hidden = index !== current;
+      const pick = picks[index];
+      const right = pick === round.dataset.best;
+      if (right) correct++;
+      steps[index].className = pick ? (right ? 'sw ink' : 'sw hatch') : index === current ? 'current' : '';
+      if (round.hidden) return;
+      round.querySelectorAll<HTMLElement>('[data-revision], .grade, .reason, .source').forEach((el) => {
+        el.hidden = !answered;
+      });
+      round.querySelector<HTMLElement>('.mystery')!.hidden = answered;
+      if (action !== 'initial') round.querySelector<HTMLDetailsElement>('.evidence')!.open = answered;
+      round.querySelectorAll<HTMLElement>('[data-yours]').forEach((label) => {
+        label.hidden = label.dataset.yours !== pick;
+      });
+      round.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((button) => {
+        button.hidden = answered;
+      });
+    });
+    recap.hidden = !finished;
+    position.textContent = finished ? 'Your score' : `Question ${count(current + 1)} of ${count(rounds.length)}`;
+    score.textContent = picks.length ? `${count(correct)} of ${count(picks.length)} correct` : '';
+    actions.hidden = !picks.length;
+    back.hidden = current === 0;
+    reset.hidden = finished;
+    next.hidden = !finished && !answered;
+    next.textContent = finished ? 'Play again' : current === rounds.length - 1 ? 'See the full test →' : 'Next question →';
+
+    if (action === 'initial') return;
+    const panel = finished ? recap : rounds[current];
+    if (action === 'pick') {
+      const revision = panel.querySelector('[data-revision]')!.textContent.replace(/\.$/, '');
+      const choice = picks[current] === 'keep' ? 'kept the first answer' : 'chose the revision';
+      const result = picks[current] === panel.dataset.best ? 'Correct' : 'Incorrect';
+      live.textContent = `${result}. You ${choice}. The revision was ${revision}. ${panel.querySelector('.reason')!.textContent} ${score.textContent}.`;
+      next.focus({ preventScroll: true });
+      actions.scrollIntoView({ block: 'nearest' });
+    } else {
+      panel.querySelector('h3')!.focus({ preventScroll: true });
+      live.textContent = `${position.textContent}. ${score.textContent}`;
+      if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  rounds.forEach((round, index) => {
+    round.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((button) => {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        if (index !== current || picks[index]) return;
+        picks.push(button.dataset.pick!);
+        show('pick');
+      });
+    });
+  });
+
+  function restart() {
+    picks.length = 0;
+    current = 0;
+    show('move');
+  }
+  reset.addEventListener('click', restart);
+  back.addEventListener('click', () => {
+    current--;
+    show('move');
+  });
+  next.addEventListener('click', () => {
+    if (current === rounds.length) return restart();
+    current++;
+    show('move');
+  });
+  show('initial');
+  game.querySelector<HTMLElement>('.progress')!.hidden = false;
+  delete game.dataset.loading;
+</script>
+
+<style>
+  figure {
+    display: grid;
+    gap: 16px;
+    padding-top: 1.3em;
+    border-top: 1px solid var(--grid);
+    scroll-margin-top: 6px;
+    font-size: 1em;
+    line-height: 1.45;
+  }
+
+  .game [hidden],
+  .game[data-loading] section ~ section,
+  .game[data-loading] :is(.grade, [data-revision], .reason, .source) {
+    display: none;
+  }
+
+  .game[data-loading] .progress {
+    display: flex;
+  }
+
+  .game[data-loading] .mystery {
+    display: block;
+  }
+
+  .game[data-loading] [data-pick] {
+    display: inline-flex;
+    cursor: wait;
+  }
+
+  h2,
+  h3,
+  .answers p {
+    font-family: var(--display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.12;
+  }
+
+  h2 {
+    font-size: 1.35em;
+  }
+
+  .intro p {
+    margin-top: 0.65em;
+    max-width: 56ch;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  .game,
+  .answers > div {
+    min-width: 0;
+  }
+
+  .progress,
+  .actions,
+  .steps,
+  .grade,
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  .progress,
+  .label,
+  .grade,
+  .source {
+    font-size: clamp(0.875rem, 1.1vw, 1rem);
+    color: var(--ink-2);
+  }
+
+  .progress {
+    margin-bottom: 0.8em;
+    font-weight: 500;
+  }
+
+  .steps {
+    gap: 4px;
+  }
+
+  .steps > span {
+    width: 18px;
+    height: 10px;
+  }
+
+  .steps > span:not(.sw) {
+    border: 1px solid var(--rule);
+  }
+
+  .steps > span.current {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  [data-score] {
+    margin-left: auto;
+    color: var(--ink);
+  }
+
+  section {
+    display: grid;
+    gap: clamp(12px, 1.2vw, 18px);
+    scroll-margin-top: 42px;
+  }
+
+  section:not([hidden]) + section:not([hidden]) {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--grid);
+  }
+
+  h3 {
+    font-size: 1.15em;
+    text-wrap: pretty;
+  }
+
+  .evidence,
+  .reason {
+    color: var(--ink-2);
+    max-width: 72ch;
+  }
+
+  .evidence summary,
+  .reason strong {
+    color: var(--ink);
+  }
+
+  .evidence {
+    font-size: 0.95em;
+    margin-block: -8px;
+  }
+
+  .evidence p {
+    padding-bottom: 10px;
+  }
+
+  .answers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px clamp(12px, 2vw, 28px);
+    padding-top: 14px;
+    border-top: 1px solid var(--grid);
+  }
+
+  .answers p {
+    font-size: 1.12em;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .answers .mystery {
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  .grade {
+    margin-top: 8px;
+    gap: 3px 6px;
+    color: var(--ink);
+  }
+
+  [data-yours]::before {
+    content: '· ';
+  }
+
+  .actions {
+    gap: 8px 18px;
+    margin-top: 12px;
+    justify-content: flex-end;
+  }
+
+  .text-button {
+    min-height: 44px;
+    background: none;
+    font: inherit;
+    font-size: 0.9em;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  [data-reset] {
+    margin-right: auto;
+  }
+
+  .btn {
+    min-height: 48px;
+    font-size: 1em;
+    line-height: 1.2;
+    padding: 8px 12px;
+  }
+
+  .recap dl {
+    display: grid;
+    gap: 8px;
+    font-size: 0.92em;
+  }
+
+  .recap dl div {
+    display: grid;
+    grid-template-columns: 7.5em 1fr;
+  }
+
+  dd {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+
+  .bar {
+    flex: 1;
+    height: 12px;
+    background: var(--grid);
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+  }
+
+  figcaption {
+    align-content: start;
+    gap: 0 16px;
+    max-width: none;
+  }
+
+  figcaption > a {
+    font-size: 1rem;
+    color: var(--link);
+  }
+
+  summary {
+    cursor: pointer;
+    padding-block: 10px;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (max-width: 559px) {
+    figure {
+      gap: 12px;
+    }
+    .intro p {
+      margin-top: 6px;
+      font-size: 0.9375rem;
+    }
+    .progress {
+      margin-bottom: 6px;
+    }
+    .steps > span {
+      width: 11px;
+    }
+    .answers {
+      padding-top: 8px;
+      row-gap: 12px;
+    }
+    [data-yours] {
+      width: 100%;
+    }
+    [data-yours]::before {
+      content: none;
+    }
+    .btn {
+      padding-inline: 6px;
+      font-size: 0.9375rem;
+    }
+    .actions {
+      column-gap: 12px;
+    }
+  }
+</style>

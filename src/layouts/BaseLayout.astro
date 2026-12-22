@@ -1,6 +1,5 @@
 ---
 import type { ImageMetadata } from 'astro';
-import { Font } from 'astro:assets';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { links, person } from '../data/site';
 import '../styles/lab.css';
@@ -38,30 +37,28 @@ const ogImageUrl = ogImage
       ? new URL(ogImage.src, Astro.site).href
       : ogImage.src
   : defaultOgImage;
-const ogImageAlt = `${siteName}: machine learning researcher and engineer; PhD, Ohio State`;
+const ogImageAlt = `${siteName}, PhD. ${person.pitch} Open to work in machine learning research and engineering.`;
 
 const normalizePath = (path: string) => (path.endsWith('/') ? path : `${path}/`);
 const currentPath = normalizePath(Astro.url.pathname);
-const isActive = (href: string) => currentPath.startsWith(normalizePath(new URL(href, Astro.url).pathname));
-
+const isHome = currentPath === normalizePath(homeHref);
 const navLinks = [
-  { label: 'Papers', href: `${homeHref}publications/` },
+  { label: 'Papers and code', href: `${homeHref}publications/` },
   { label: 'About', href: `${homeHref}about/` },
-].map((link) => ({ ...link, active: isActive(link.href) }));
-
+  { label: 'Résumé', href: resumeHref },
+];
 const elsewhere = [
   { label: 'Email', href: links.email },
-  { label: 'Resume (PDF)', href: resumeHref },
   { label: 'Google Scholar', href: links.scholar },
   { label: 'GitHub', href: links.github },
   { label: 'LinkedIn', href: links.linkedin },
-  { label: 'ORCID', href: links.orcid },
 ];
 const machineLinks = [
+  { label: 'ORCID', href: links.orcid },
   { label: 'llms.txt', href: `${homeHref}llms.txt` },
   { label: 'profile.json', href: `${homeHref}profile.json` },
   { label: 'citations.bib', href: `${homeHref}citations.bib` },
-  { label: 'RSS', href: rssHref },
+  { label: 'Papers RSS', href: rssHref },
 ];
 const updated = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(
   new Date(`${person.updated}T00:00:00Z`),
@@ -70,12 +67,12 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#e6e9ed" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#050607" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="author" content={siteName} />
@@ -86,8 +83,6 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
         : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'}
     />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
-    <Font cssVariable="--font-inter" preload={[{ subset: 'latin', style: 'normal' }]} />
-    <Font cssVariable="--font-inter-tight" preload={[{ subset: 'latin' }]} />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
     <link rel="apple-touch-icon" href={`${homeHref}apple-touch-icon.png`} />
     <meta property="og:type" content="website" />
@@ -111,7 +106,7 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
     <link rel="me" href={links.linkedin} />
     <link rel="me" href={links.github} />
     <link rel="me" href={links.orcid} />
-    <script is:inline defer data-domain="nmotlagh.github.io" src="https://plausible.io/js/script.js"></script>
+    {import.meta.env.MODE !== 'preview' && import.meta.env.PROD && <script is:inline defer data-domain="nmotlagh.github.io" src="https://plausible.io/js/script.js"></script>}
     <script is:inline>
       (function () {
         var key = 'theme-preference';
@@ -125,13 +120,18 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
           }
         };
         var apply = function (value) {
-          doc.dataset.theme = value === 'dark' ? 'dark' : 'light';
+          doc.dataset.theme = value === 'light' ? 'light' : 'dark';
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (tag) {
+            tag.content = doc.dataset.theme === 'light' ? '#ffffff' : '#111111';
+          });
         };
-        apply(get() || (media.matches ? 'dark' : 'light'));
+        var preference = get();
+        apply(preference || (media.matches ? 'dark' : 'light'));
         media.addEventListener('change', function (event) {
-          if (!get()) apply(event.matches ? 'dark' : 'light');
+          if (!preference) apply(event.matches ? 'dark' : 'light');
         });
         window.__setTheme = function (value) {
+          preference = value;
           try {
             localStorage.setItem(key, value);
           } catch (_) {}
@@ -143,50 +143,44 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
     {structured.map((entry) => <script is:inline type="application/ld+json" set:html={JSON.stringify(entry)} />)}
     <slot name="head" />
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <a class="site-header__name" href={homeHref} aria-current={currentPath === normalizePath(homeHref) ? 'page' : undefined}>
-        {siteName}
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        {navLinks.map((link) => (
-          <a href={link.href} aria-current={link.active ? 'page' : undefined}>{link.label}</a>
-        ))}
-        <a href={resumeHref}>Resume<span class="vh"> (PDF)</span></a>
-        <ThemeToggle place="header" />
-      </nav>
-    </header>
-
-    <main id="main" tabindex="-1">
-      <slot />
-    </main>
-
-    <footer class="site-footer">
-      <nav aria-label="Profiles and contact">
-        <ul>
-          {elsewhere.map((link) => (
-            <li>
-              <a href={link.href} rel={isExternal(link.href) ? 'me noopener' : undefined}>{link.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div class="site-footer__meta">
-        <p>
-          {siteName}. Updated <time datetime={person.updated}>{updated}</time>. If a summary here disagrees
-          with a linked paper, the paper is correct.
-        </p>
-        <ThemeToggle place="footer" />
-        <nav aria-label="Machine-readable">
-          <ul>
-            {machineLinks.map((link) => (
-              <li><a href={link.href}>{link.label}</a></li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-    </footer>
+  <body class:list={[{ homepage: isHome }]}>
+    <a class="skip-link" href={isHome ? '#papers' : '#main'}>{isHome ? 'Skip to publications' : 'Skip to content'}</a>
+    <div class="column">
+      {!isHome && (
+        <header class="site-header">
+          <a class="site-name" href={homeHref}>{siteName}</a>
+          <nav aria-label="Primary">
+            <ul class="tlinks">
+              {navLinks.map(({ label, href }) => (
+                <li><a href={href} aria-current={currentPath === href ? 'page' : undefined}>{label}</a></li>
+              ))}
+            </ul>
+          </nav>
+        </header>
+      )}
+      <main id="main" tabindex="-1">
+        <slot />
+      </main>
+      {!isHome && (
+        <footer class="site-footer">
+          <nav aria-label="Profiles and contact">
+            <ul class="tlinks">
+              {elsewhere.map(({ label, href }) => (
+                <li><a href={href} rel={isExternal(href) ? 'me noopener' : undefined}>{label}</a></li>
+              ))}
+            </ul>
+          </nav>
+          <ThemeToggle place="footer" />
+          <details>
+            <summary>More links and feeds</summary>
+            <ul class="tlinks">
+              {machineLinks.map(({label, href}) => <li><a href={href}>{label}</a></li>)}
+            </ul>
+            <p>Updated <time datetime={person.updated}>{updated}</time>. If a summary here disagrees with a linked paper, the paper is correct.</p>
+          </details>
+        </footer>
+      )}
+    </div>
 
 <script is:inline>
   (function () {
