@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getEntry } from 'astro:content';
 import { SITE_URL, absoluteUrl, agentNote, faq, links, listAnd, person } from '../data/site';
 import { currentRole, rules, stack } from '../data/home';
-import { findings, humanAudit, judgeAgreement, rejectOption, returnOrRevise, setups, table1 } from '../data/paper-figures';
+import { rejectOption, returnOrRevise } from '../data/paper-figures';
 import {
   careerData,
   isPeerReviewed,
@@ -17,24 +17,14 @@ import {
 } from '../utils/profile';
 
 const count = (value: number) => new Intl.NumberFormat('en-US').format(value);
-const range = (values: number[]) => `${Math.min(...values).toFixed(2)}–${Math.max(...values).toFixed(2)}`;
 
 /**
- * Numbers quoted from a paper whose page body does not carry them, with the
- * table or section they come from. They read from src/data/paper-figures.ts,
- * which copies them from the papers.
+ * Facts about a paper that its page body does not carry. Numbers read from
+ * src/data/paper-figures.ts, which copies them from the papers.
  */
 const paperNumbers: Record<string, string[]> = {
   'adaptive-qa-abstention': [
-    'All numbers below are quoted from the preprint (arXiv:2609.30087v1), which is not peer-reviewed.',
     `Setup: ${count(returnOrRevise.questions)} held-out questions (${listAnd(returnOrRevise.datasets)}). ${returnOrRevise.drafter} drafts and revises; ${returnOrRevise.primaryJudge} is the semantic judge.`,
-    `Revision repairs ${range(setups.map((s) => table1[s.id].repair))}% of drafts and harms ${range(setups.map((s) => table1[s.id].harm))}% (§5.1, Table 1). Always revising gains ${findings.alwaysReviseGain} accuracy points over returning the draft (§5.1).`,
-    `The learned return-or-revise policy (${returnOrRevise.drafter}, mean over 3 training seeds) improves on always revising by ${findings.gain} points and closes ${findings.gapClosed} of the oracle gap (§5.2, Table 1). Per setup: ${setups.map((s) => `${s.label} +${table1[s.id].gain.toFixed(2)}`).join(', ')}. It still revises ${findings.harmsStillRevisedExact} of the harmful revisions (Table 1).`,
-    `When a draft-free standard-RAG answer is also available, choosing between the draft and that answer is stronger by ${findings.ragBeatsRevisionLlama} for Llama and ${findings.ragBeatsRevisionOlmo} for OLMo (Abstract, Table 16).`,
-    `With the evidence masked or replaced by another example's, the gain over always revising falls from ${findings.gain} to ${findings.maskedEvidenceGain} points (§5.4).`,
-    `Judge audit: ${returnOrRevise.primaryJudge} and ${returnOrRevise.secondJudge} agree on ${judgeAgreement.perAnswer} of answers (κ = ${judgeAgreement.perAnswerKappa}) (App. A.9, Table 14). Harm is the least stable outcome: ${judgeAgreement.harmRetained} of primary-judge harms stay harms under the second judge, against ${judgeAgreement.unrecoveredRetained} of unrecovered cases (§5.5).`,
-    `One blind, non-author annotator labelled ${count(humanAudit.answers)} answers from ${count(humanAudit.pairs)} test pairs. Agreement with the primary judge: ${humanAudit.rows.map((row) => `${row.label.toLowerCase()} ${row.agree}% (κ = ${row.kappa}, n = ${row.n})`).join('; ')} (App. A.10, Table 15).`,
-    `Limits stated in the paper: ${findings.seedsCaveat} ${findings.annotatorCaveat}`,
     'The paper was cleared for public release; the code has not been through that approval yet.',
   ],
 };
@@ -61,7 +51,7 @@ const paperSection = (entry: Publication) => {
     ].join('\n'),
     `Summary: ${entry.data.tldr}`,
     highlights.length > 0 ? highlights.map((item) => `- ${plain(item)}`).join('\n') : '',
-    numbers.length > 0 ? `Numbers from the paper:\n${numbers.map((item) => `- ${item}`).join('\n')}` : '',
+    numbers.length > 0 ? `Notes on the paper:\n${numbers.map((item) => `- ${item}`).join('\n')}` : '',
     mdxText(entry.body).replace(/^(#{2,4}) /gm, '$1## '),
   ]
     .filter(Boolean)
@@ -103,7 +93,7 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}`);
   sections.push(`## Research
 
 - When should a model abstain? The reject-option rule (ISVC 2022, Springer Best Paper Award; Machine Vision and Applications 2025) learns, from held-out data, which predictions a classifier should withhold, with one setting (a significance level δ) instead of a rejection cost or coverage target. The ISVC 2022 paper page has a live figure of the rule, with one global threshold, on 10,000 CIFAR-100 test images (frozen DINOv2 ViT-S/14 with a linear probe). Code: ${rejectOption.code}
-- When should a RAG system keep its draft or revise it? Return or Revise? (arXiv:2609.30087, preprint, not peer-reviewed) evaluates paired repair vs. harm across ${count(returnOrRevise.questions)} held-out questions, trains LoRA return-or-revise policies (+${findings.gain} accuracy points over always revising; ${findings.gapClosed} of oracle gap closed), compares against draft-free RAG, and audits the LLM judge against a second judge and a blind human annotator.
+- When should a RAG system keep its draft or revise it? Return or Revise? (arXiv:2609.30087, preprint, not peer-reviewed) evaluates paired repair vs. harm across ${count(returnOrRevise.questions)} held-out questions and trains LoRA policies to choose between the two.
 - Does a multimodal model rely on its visual evidence? ImageCoMMuTE (WMT 2024) holds a candidate translation fixed, swaps a matched image for a mismatched one, and compares the model's perplexity scores.`);
 
 

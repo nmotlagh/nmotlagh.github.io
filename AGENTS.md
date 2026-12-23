@@ -50,7 +50,7 @@ Content Layer conventions (Astro 6+):
 - **`BaseLayout.astro`** - Global shell: one reading column; inner pages get a header (name, Papers and code, About, Résumé) and a footer with profiles, theme toggle and machine-readable links; metadata and JSON-LD. Props: `title`, `description`, `structuredData`, `noindex`, `ogImage`
 - **`components/figures/AbstainFigure.astro`** - Live reject-option figure (props `figNo`, `variant: 'home' | 'paper'`, `headingLevel`): threshold histogram with a keyboard slider, δ choices, readouts with counts, accuracy–coverage curve, nearest images; the paper variant adds the 1,000-image wall and the coin-flip test. Server-rendered default state; client code in `figures/abstain/controller.ts`, drawing in `src/lib/abstain-fig.ts`, the parity-verified rule in `src/lib/abstain.ts` (don't change its logic). One global threshold for all classes
 - **`components/figures/ImageryFigure.astro`** - ImageCoMMuTE (WMT 2024): the swap-the-image probe with the paper's example (CSS-only toggle) and the reported scores for every model
-- **`components/figures/rr/*`** - *Return or Revise?* figures (`RevisionGame`, paired outcomes, Table 1 policy results with `variant: 'home' | 'paper'`, Table 14 judge relabelling, Table 15 human audit)
+- **`components/figures/rr/*`** - *Return or Revise?* figures (`RevisionGame`, paired outcomes). The page describes the study without its measured results
 - **`components/figures/SatelliteFigure.astro`** - Conceptual pipeline for the ICCV 2021 workshop paper
 - **`PublicationCard.astro`** - Publication entry for the homepage (`home`) and the archive page
 - **`CiteBlock.astro`** - BibTeX block with copy and download

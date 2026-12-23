@@ -1,15 +1,9 @@
 ---
-import { returnOrRevise, revisionCases, table1, table14 } from '../../../data/paper-figures';
+import { returnOrRevise, revisionCases } from '../../../data/paper-figures';
 
 const count = new Intl.NumberFormat('en-US').format;
-const percent = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
 const size = revisionCases.length;
 const repairs = revisionCases.filter(({ outcome }) => outcome === 'repair').length;
-const strategies = [
-  { label: 'Always keep', accuracy: table1.dpr.ret },
-  { label: 'Always revise', accuracy: table1.dpr.revise },
-  { label: 'Trained policy', accuracy: table1.dpr.policy },
-];
 ---
 
 <figure id="would-you-revise" aria-labelledby="revise-title">
@@ -66,39 +60,20 @@ const strategies = [
             <button type="button" class="btn" data-pick="keep" hidden disabled>Keep answer</button>
             <button type="button" class="btn" data-pick="revise" hidden disabled>Let it revise</button>
           </div>
-          <p class="reason">
-            {item.explanation}
-            {'policy' in item && <strong> The policy I trained {item.policy}.</strong>}
-          </p>
+          <p class="reason">{item.explanation}</p>
           <p class="source">{item.dataset} · {item.source}</p>
         </section>
       );
     })}
 
     <section class="recap">
-      <h3 tabindex="-1">What happens on all {count(returnOrRevise.questions)} questions?</h3>
+      <h3 tabindex="-1">Four examples can’t settle it</h3>
       <p>
         I picked these examples to show how revision can go wrong. Here, keeping every
         draft beats revising every answer, {count(size - repairs)} to {count(repairs)}.
-        On the full test, the order flips.
+        They don’t show how often each outcome happens across all
+        {' '}{count(returnOrRevise.questions)} test questions.
       </p>
-      <dl>
-        {strategies.map(({ label, accuracy }) => (
-          <div>
-            <dt>{label}</dt>
-            <dd>
-              <span class="bar" aria-hidden="true"><span style={`width: ${accuracy}%`}></span></span>
-              {percent(accuracy)}%
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p>
-        With the DPR search system, revision fixed {count(table14.dpr.repair.total)} mistakes and spoiled
-        {' '}{count(table14.dpr.harm.total)} correct answers. I trained a model to decide when to revise.
-        <a href="#rr-results">See how I tested it</a>.
-      </p>
-      <p class="source">{returnOrRevise.drafter} · Tables 1 and 14 · Policy accuracy averaged over three training runs.</p>
     </section>
 
     <div class="actions" hidden>
@@ -119,8 +94,7 @@ const strategies = [
         {' '}<a href={`${returnOrRevise.pdf}v1#page=2`}>Figure 2</a> and
         {' '}<a href={`${returnOrRevise.pdf}v1#page=16`}>Appendix A.3</a>.
         I summarized the evidence and paraphrased the appendix questions. You get a point
-        if the answer you choose was graded correct in the study. The appendix also reports
-        what my trained policy chose for the two examples in Figure 2.
+        if the answer you choose was graded correct in the study.
       </p>
     </details>
   </figcaption>
@@ -172,7 +146,7 @@ const strategies = [
     back.hidden = current === 0;
     reset.hidden = finished;
     next.hidden = !finished && !answered;
-    next.textContent = finished ? 'Play again' : current === rounds.length - 1 ? 'See the full test →' : 'Next question →';
+    next.textContent = finished ? 'Play again' : current === rounds.length - 1 ? 'See your score →' : 'Next question →';
 
     if (action === 'initial') return;
     const panel = finished ? recap : rounds[current];
@@ -346,8 +320,7 @@ const strategies = [
     max-width: 72ch;
   }
 
-  .evidence summary,
-  .reason strong {
+  .evidence summary {
     color: var(--ink);
   }
 
@@ -417,37 +390,6 @@ const strategies = [
     font-size: 1em;
     line-height: 1.2;
     padding: 8px 12px;
-  }
-
-  .recap dl {
-    display: grid;
-    gap: 8px;
-    font-size: 0.92em;
-  }
-
-  .recap dl div {
-    display: grid;
-    grid-template-columns: 7.5em 1fr;
-  }
-
-  dd {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-  }
-
-  .bar {
-    flex: 1;
-    height: 12px;
-    background: var(--grid);
-  }
-
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--ink);
   }
 
   figcaption {

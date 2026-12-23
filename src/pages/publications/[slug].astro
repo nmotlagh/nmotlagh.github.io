@@ -6,13 +6,10 @@ import ImageryFigure from '../../components/figures/ImageryFigure.astro';
 import SatelliteFigure from '../../components/figures/SatelliteFigure.astro';
 import RevisionGame from '../../components/figures/rr/RevisionGame.astro';
 import PairedOutcomes from '../../components/figures/rr/PairedOutcomes.astro';
-import PolicyTable1 from '../../components/figures/rr/PolicyTable1.astro';
-import JudgeRelabel from '../../components/figures/rr/JudgeRelabel.astro';
-import HumanAudit from '../../components/figures/rr/HumanAudit.astro';
 import { getCollection, getEntry, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { SITE_URL } from '../../data/site';
-import { findings, rejectOption, returnOrRevise, table1 } from '../../data/paper-figures';
+import { rejectOption } from '../../data/paper-figures';
 import { toBibtex } from '../../utils/bibtex';
 import { breadcrumbNode, graph, personNode, publicationNode, websiteNode } from '../../utils/schema';
 import { bibHref, firstAuthor, isLeadAuthor, isPreprint, myPart, paperDemo, paperLinks, statusMarks, venueLine } from './_papers';
@@ -48,14 +45,6 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
 const dateText = data.datePublished
   ? new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${data.datePublished}T00:00:00Z`))
   : undefined;
-
-const pts2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
-
-// Return or Revise?: ranges computed from Table 1 cells, never retyped.
-const t1 = Object.values(table1);
-const range = (values: number[], fmt: (v: number) => string) => `${fmt(Math.min(...values))}–${fmt(Math.max(...values))}`;
-const f1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format;
-const repairsRevisedRange = `${range(t1.map((r) => r.repairsRevised), f1)}%`;
 
 const structuredData = graph([
   websiteNode(),
@@ -189,56 +178,10 @@ const structuredData = graph([
           </section>
         </div>
 
-        <section class="plate rr-results" aria-labelledby="rr-results">
-          <div class="fig-head"><h2 id="rr-results">Results</h2></div>
-          <p class="small muted">Llama 3.1 8B Instruct drafts and revises; {returnOrRevise.questions.toLocaleString('en-US')} test questions per retrieval setup. Preprint, not peer-reviewed.</p>
-          <dl class="readout">
-            <div><dt>Always revising, over returning</dt><dd><span class="big">+{findings.alwaysReviseGain}</span><span class="den">accuracy points (§5.1)</span></dd></div>
-            <div><dt>Learned policy, over always revising</dt><dd><span class="big">+{findings.gain}</span><span class="den">accuracy points, mean of 3 seeds (Table 1)</span></dd></div>
-            <div><dt>Oracle gap closed</dt><dd><span class="big">{findings.gapClosed}</span><span class="den">gain ÷ oracle gap (Table 1)</span></dd></div>
-            <div><dt>Harmful revisions still applied</dt><dd><span class="big">{findings.harmsStillRevisedExact}</span><span class="den">of the harms (Table 1, panel B)</span></dd></div>
-          </dl>
-          <PolicyTable1 figNo={2} headingLevel={3} />
-        </section>
-
-        <section class="plate" aria-labelledby="rr-short">
-          <div class="fig-head"><h2 id="rr-short">Key takeaways and failure modes</h2></div>
-          <ul class="negatives">
-            <li>
-              <b>It still makes many of the harmful revisions.</b> The policy revises {repairsRevisedRange} of the repairs, but
-              also {findings.harmsStillRevisedExact} of the harms (Table 1, panel B; §5.2).
-            </li>
-            <li>
-              <b>A draft-free RAG answer is the better alternative.</b> When a standard RAG answer, written from the question
-              and the evidence without the draft, is also available, choosing between the draft and that answer is stronger
-              by {findings.ragBeatsRevisionLlama} for Llama ({pts2(findings.ragMinusRevise.dpr)}, {pts2(findings.ragMinusRevise.bm25)}
-              {' '}and {pts2(findings.ragMinusRevise.monot5)} points with DPR, BM25 and BM25 → MonoT5; Table 16) and by
-              {' '}{findings.ragBeatsRevisionOlmo} for OLMo 3 7B. Adding revision as a third option gives no significant gain
-              (abstract, §5.6).
-            </li>
-            <li>
-              <b>Without its evidence, most of the gain goes.</b> When the evidence is masked, or replaced by evidence retrieved
-              for another question, the gain over always revising falls from {findings.gain} to {findings.maskedEvidenceGain}
-              {' '}points in every setup (§5.4).
-            </li>
-          </ul>
-        </section>
-
-        <div class="row wide-narrow">
-          <section class="plate">
-            <JudgeRelabel figNo={3} headingLevel={2} />
-          </section>
-          <section class="plate">
-            <HumanAudit headingLevel={2} />
-          </section>
-        </div>
-
         <div class="row two">
           <section class="plate" aria-labelledby="rr-limits">
             <div class="fig-head"><h2 id="rr-limits">Limits</h2></div>
             <ul class="negatives">
-              <li><b>Seeds.</b> {findings.seedsCaveat} (Limitations)</li>
-              <li><b>One annotator.</b> {findings.annotatorCaveat} (Limitations; App. A.10)</li>
               <li><b>Scope.</b> Short-form, open-domain QA with three revision setups and three generator families; no long-form, multi-hop, domain-specific or high-stakes settings (Limitations).</li>
               <li><b>Use.</b> “This is an accuracy study. The results do not establish deployment readiness.” (Ethical Considerations)</li>
             </ul>
@@ -318,21 +261,6 @@ const structuredData = graph([
   .tested th[scope='row'] {
     width: 30%;
     font-weight: 700;
-  }
-
-  .rr-results {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.9em;
-  }
-
-  .rr-results > .fig-head + * {
-    margin-top: 0;
-  }
-
-  .rr-results > .readout .big {
-    font-size: clamp(1.125rem, 3.4vw, 1.6rem);
-    white-space: nowrap;
   }
 
   .negatives {
