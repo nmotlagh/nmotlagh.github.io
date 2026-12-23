@@ -64,7 +64,7 @@ ${agentNote.map((line) => `- ${line}`).join('\n')}
 
 - [Home](${SITE_URL}/) lists publications, a preprint and contact information.
 - The [interactive CIFAR-100 demo](${SITE_URL}/publications/learning-when-to-say-i-dont-know/#fig-threshold) uses one threshold for all classes. The papers learn one per class.
-- [Would you revise?](${SITE_URL}/publications/adaptive-qa-abstention/#would-you-revise) uses four selected answer pairs from the Return or Revise? preprint (not peer-reviewed). The reader’s score is separate from the full test results.
+- [Would you revise?](${SITE_URL}/publications/adaptive-qa-abstention/#would-you-revise) uses four selected answer pairs from the Return or Revise? preprint (not peer-reviewed).
 - [Papers](${SITE_URL}/publications/): every paper with its status and links to PDF, arXiv, DOI, code, and BibTeX.
 - [About](${SITE_URL}/about/): background, how he works, timeline, education, and service.
 

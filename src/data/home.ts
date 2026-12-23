@@ -5,10 +5,7 @@
  * without a source.
  */
 
-import { findings, humanAudit, imagery, judgeAgreement, rejectOption, returnOrRevise } from './paper-figures';
-
-const int = new Intl.NumberFormat('en-US').format;
-const outcomeAudit = humanAudit.rows[2];
+import { imagery, rejectOption } from './paper-figures';
 
 export interface Rule {
   rule: string;
@@ -29,18 +26,6 @@ export const rules: Rule[] = [
     detail:
       'A picture can raise a translation’s score without changing which translation wins. I measured both effects by varying the image and tracking the model’s preference.',
     evidence: { label: 'Try the image swap', href: `${imagery.page}#imagery-fig-1` },
-  },
-  {
-    rule: 'Did the policy need the evidence?',
-    detail:
-      `In Return or Revise? (preprint, not peer-reviewed), I hid the retrieved passages or swapped in passages from another question. The policy’s gain over always revising fell from ${findings.gain} to ${findings.maskedEvidenceGain} accuracy points.`,
-    evidence: { label: 'See the comparison', href: `${returnOrRevise.page}#rr-short` },
-  },
-  {
-    rule: 'Which mistakes did the judges disagree on?',
-    detail:
-      `The second judge kept ${judgeAgreement.harmRetained} of the first judge’s “harmful” labels. When it changed that label, it usually disputed whether the draft was right in the first place. An independent human reviewer and the first judge agreed on the effect of revision for ${outcomeAudit.agree}% of ${int(outcomeAudit.n)} conclusive pairs.`,
-    evidence: { label: 'Judge and human audits (preprint, not peer-reviewed)', href: `${returnOrRevise.page}#rr-judge-3` },
   },
   {
     rule: 'Does the new code make the same decisions?',

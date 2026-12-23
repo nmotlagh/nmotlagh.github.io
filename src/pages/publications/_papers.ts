@@ -4,7 +4,7 @@
  * numbers from src/data/paper-figures.ts; none are retyped here.
  */
 import type { CollectionEntry } from 'astro:content';
-import { findings, imagery, rejectOption, returnOrRevise } from '../../data/paper-figures';
+import { imagery, rejectOption, returnOrRevise } from '../../data/paper-figures';
 
 type Pub = CollectionEntry<'publications'>;
 
@@ -44,7 +44,7 @@ const resultLines: Record<string, string> = {
   'assessing-imagery-in-multimodal-mt': `With the translation held fixed, ${imagery.model} is less surprised by the matching image ${imagery.ic}% of the time (ImageCoMMuTE; a coin flip scores 50%). Against a blended image, the real image flips ${imagery.favorableFlips}% of choices to the right translation and ${imagery.unfavorableFlips}% to the wrong one.`,
   'framework-for-semi-automatic-collection':
     'An OpenStreetMap-guided pipeline for temporal satellite imagery, with public code and a sample dataset; rebuilt in 2026 as one package with a 410-test suite.',
-  'adaptive-qa-abstention': `On ${int(returnOrRevise.questions)} held-out questions, a learned return-or-revise policy gains ${findings.gain} points over always revising and closes ${findings.gapClosed} of the oracle gap, but still revises ${findings.harmsStillRevisedExact} of the harms.`,
+  'adaptive-qa-abstention': `Compares each draft with its revision on ${int(returnOrRevise.questions)} held-out questions and sorts them into four outcomes: preserved, repaired, harmed or unrecovered.`,
 };
 
 export const resultLine = (entry: Pub) => resultLines[entry.id] ?? entry.data.tldr;
