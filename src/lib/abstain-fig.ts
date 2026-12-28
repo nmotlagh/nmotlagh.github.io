@@ -216,6 +216,9 @@ export interface Curve {
   pts: Float64Array;
 }
 
+const thresholdAtRank = (sorted: Int32Array, d: number) =>
+  clamp(d <= 0 ? XMIN : sorted[d - 1], XMIN, XMAX);
+
 export const curveOf = (right: ArrayLike<number>, wrong: ArrayLike<number>): Curve => {
   const n = right.length + wrong.length;
   const sorted = new Int32Array(n);
@@ -226,20 +229,29 @@ export const curveOf = (right: ArrayLike<number>, wrong: ArrayLike<number>): Cur
       ok[k] = 1;
     } else sorted[k] = wrong[j++];
   }
-  // Declining the d least confident images, for d = 0 .. n - 100 in steps of 50.
+  // Sample every 50 ranks, using the same inclusive threshold as the slider.
+  // A single score can span several ranks, so emit each reachable split once.
   const pts: number[] = [];
+  let declined = 0;
   let rightDeclined = 0;
-  for (let d = 0; d <= n - 100; d++) {
-    if (d % 50 === 0 || d === n - 100) pts.push((n - d) / n, (right.length - rightDeclined) / (n - d));
-    rightDeclined += ok[d];
-  }
+  const sample = (rank: number) => {
+    const t = thresholdAtRank(sorted, rank);
+    const previous = declined;
+    while (declined < n && sorted[declined] <= t) rightDeclined += ok[declined++];
+    const answered = n - declined;
+    if (answered >= 100 && (declined !== previous || !pts.length)) {
+      pts.push(answered / n, (right.length - rightDeclined) / answered);
+    }
+  };
+  for (let d = 0; d < n - 100; d += 50) sample(d);
+  if (n >= 100) sample(n - 100);
   return { n, right: right.length, sorted, pts: Float64Array.from(pts) };
 };
 
-/** Threshold that answers a share `cov` of the test images. */
+/** Threshold for the requested share `cov`. Ties can reduce the actual share. */
 export const thresholdAtCoverage = (c: Curve, cov: number) => {
   const d = Math.round((1 - clamp(cov, 0, 1)) * c.n);
-  return clamp(d <= 0 ? XMIN : c.sorted[d - 1], XMIN, XMAX);
+  return thresholdAtRank(c.sorted, d);
 };
 
 export const curveGeom = (W: number) => {
@@ -289,7 +301,7 @@ export const curveSvg = (W: number, c: Curve, cur: Split, learned: Split, delta:
 };
 
 export const curveLabel = (cur: Split, learned: Split, base: number) =>
-  `Accuracy on answered images against the share answered, for every threshold on the test images. ` +
+  `Accuracy on answered images against the share answered, at sampled thresholds on the test images. Tied scores stay together. ` +
   `The learned line answers ${pct(learned.coverage)} at ${pct(learned.selectAcc)} accuracy; ` +
   `the current line answers ${pct(cur.coverage)} at ${cur.answered ? pct(cur.selectAcc) : '–'}; ` +
   `answering everything gives ${pct(base)}.`;
