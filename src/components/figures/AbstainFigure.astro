@@ -204,7 +204,7 @@ const coinCdf = binomHalfCdf(s.declinedRight, s.declined);
             <div class="af-curve" data-af="curve" role="img" aria-label={curveLabel(s, s, demo.test.right.length / nTest)}>
               <Fragment set:html={curveSvg(360, curve, s, s, delta)} />
             </div>
-            <p class="af-pcap">Each threshold is one point on the curve. Ring: the learned line. Dot: the line now.</p>
+            <p class="af-pcap">The curve samples thresholds, keeping tied scores together. The ring marks the learned threshold and the dot marks the current one.</p>
           </div>
           <div class="af-panel">
             <Sub class="af-sub">Nearest the line</Sub>
